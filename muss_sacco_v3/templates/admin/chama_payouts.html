@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}Chama Payouts – Admin{% endblock %}
+{% block page_title %}Chama Payouts{% endblock %}
+{% block page_sub %}All merry-go-round payout cycles platform-wide{% endblock %}
+{% block content %}
+<div class="card">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+    <div class="card-title" style="margin-bottom:0"><i class="fa fa-rotate" style="color:var(--gold)"></i> All Payouts</div>
+    <input type="text" id="srch" class="form-control" placeholder="Search…" style="max-width:220px" oninput="filterTable('payoutTbl',this.value)">
+  </div>
+  <div class="table-wrap">
+    <table id="payoutTbl">
+      <thead>
+        <tr><th>Ref</th><th>Chama</th><th>Cycle</th><th>Member</th><th>Phone</th><th>Amount</th><th>Status</th><th>M-Pesa</th><th>Date</th></tr>
+      </thead>
+      <tbody>
+      {% for p in payouts %}
+      <tr>
+        <td><code style="font-size:11px;background:var(--off);padding:2px 6px;border-radius:4px">{{ p.payout_ref }}</code></td>
+        <td><strong>{{ p.chama_name }}</strong></td>
+        <td style="font-weight:700;text-align:center">#{{ p.cycle_number }}</td>
+        <td>{{ p.full_name }}</td>
+        <td>{{ p.phone }}</td>
+        <td>KES {{ "{:,.2f}".format(p.amount) }}</td>
+        <td><span class="badge {% if p.status=='completed' %}badge-success{% elif p.status=='pending' %}badge-warning{% elif p.status=='failed' %}badge-danger{% elif p.status=='skipped' %}badge-gray{% else %}badge-info{% endif %}">{{ p.status|capitalize }}</span></td>
+        <td><code style="font-size:11px">{{ p.mpesa_code or '—' }}</code></td>
+        <td style="font-size:12px">{{ p.created_at[:10] }}</td>
+      </tr>
+      {% else %}
+      <tr><td colspan="9" style="text-align:center;padding:40px;color:var(--gray)">No payouts found</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+function filterTable(id,q){
+  document.querySelectorAll(`#${id} tbody tr`).forEach(r=>{
+    r.style.display=r.textContent.toLowerCase().includes(q.toLowerCase())?'':'none';
+  });
+}
+</script>
+{% endblock %}

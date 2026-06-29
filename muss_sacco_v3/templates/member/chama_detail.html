@@ -1,0 +1,341 @@
+{% extends "base.html" %}
+{% block title %}{{ chama.name }} – MUSS SACCO{% endblock %}
+{% block page_title %}{{ chama.name }}{% endblock %}
+{% block page_sub %}{{ chama.chama_code }} · {{ chama.status|capitalize }}{% endblock %}
+
+{% block extra_head %}
+<style>
+.chama-hdr{background:linear-gradient(135deg,#0f766e,#0d9488);border-radius:20px;padding:28px 32px;color:#fff;margin-bottom:24px;position:relative;overflow:hidden}
+.chama-hdr::before{content:'';position:absolute;right:-60px;top:-60px;width:220px;height:220px;background:rgba(255,255,255,.05);border-radius:50%}
+.chama-hdr h2{font-family:'Outfit',sans-serif;font-size:22px;font-weight:800}
+.chama-hdr p{font-size:13px;color:rgba(255,255,255,.7);margin-top:4px}
+.ch-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:20px}
+.ch-stat{background:rgba(255,255,255,.12);border-radius:12px;padding:16px;text-align:center}
+.ch-stat-val{font-family:'Outfit',sans-serif;font-size:22px;font-weight:800}
+.ch-stat-lbl{font-size:11px;color:rgba(255,255,255,.7);font-weight:600;text-transform:uppercase;margin-top:2px}
+.role-badge{display:inline-flex;align-items:center;gap:6px;padding:4px 12px;border-radius:100px;font-size:11px;font-weight:700;background:rgba(255,255,255,.2);color:#fff;margin-bottom:8px}
+.tab-content{display:none}.tab-content.active{display:block}
+.member-row{display:flex;align-items:center;justify-content:space-between;padding:12px;border-radius:10px;background:var(--off);margin-bottom:8px}
+.member-av{width:36px;height:36px;border-radius:10px;background:linear-gradient(135deg,#0f766e,#14b8a6);display:flex;align-items:center;justify-content:center;font-weight:700;color:#fff;font-size:14px;flex-shrink:0}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="chama-hdr">
+  <div style="display:flex;align-items:flex-start;justify-content:space-between">
+    <div>
+      <div class="role-badge">
+        <i class="fa {% if my_role=='admin' %}fa-crown{% elif my_role=='treasurer' %}fa-coins{% elif my_role=='secretary' %}fa-pen{% else %}fa-user{% endif %}"></i>
+        {{ my_role|capitalize }}
+      </div>
+      <h2>{{ chama.name }}</h2>
+      <p>{{ chama.description or 'Group savings and credit association' }}</p>
+    </div>
+    <div style="text-align:right">
+      <div style="font-size:11px;color:rgba(255,255,255,.6)">Code</div>
+      <div style="font-family:'Outfit',sans-serif;font-size:18px;font-weight:800;letter-spacing:2px">{{ chama.chama_code }}</div>
+    </div>
+  </div>
+  <div class="ch-stats">
+    <div class="ch-stat">
+      <div class="ch-stat-val">KES {{ "{:,.0f}".format(chama.wallet_balance or 0) }}</div>
+      <div class="ch-stat-lbl">Wallet Balance</div>
+    </div>
+    <div class="ch-stat">
+      <div class="ch-stat-val">{{ members|length }}</div>
+      <div class="ch-stat-lbl">Members</div>
+    </div>
+    <div class="ch-stat">
+      <div class="ch-stat-val">{{ chama.frequency|capitalize }}</div>
+      <div class="ch-stat-lbl">Cycle</div>
+    </div>
+    <div class="ch-stat">
+      <div class="ch-stat-val">{{ "KES {:,.0f}".format(chama.contribution_amt or 0) }}</div>
+      <div class="ch-stat-lbl">Contribution</div>
+    </div>
+  </div>
+</div>
+
+<!-- Tabs -->
+<div class="tabs">
+  <button class="tab active" onclick="switchTab('overview',this)"><i class="fa fa-home"></i> Overview</button>
+  <button class="tab" onclick="switchTab('members',this)"><i class="fa fa-users"></i> Members</button>
+  <button class="tab" onclick="switchTab('contributions',this)"><i class="fa fa-wallet"></i> Contributions</button>
+  <button class="tab" onclick="switchTab('loans',this)"><i class="fa fa-coins"></i> Loans</button>
+  <button class="tab" onclick="switchTab('ledger',this)"><i class="fa fa-list-ul"></i> Ledger</button>
+</div>
+
+<!-- Overview -->
+<div id="tab-overview" class="tab-content active">
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px">
+    <!-- Contribute this cycle -->
+    <div class="card">
+      <div class="card-title"><i class="fa fa-wallet" style="color:var(--teal)"></i> Make Contribution</div>
+      {% if my_contrib %}
+      <div class="alert alert-success"><i class="fa fa-check-circle"></i> <span>You have already contributed <strong>KES {{ "{:,.2f}".format(my_contrib.amount) }}</strong> this cycle.</span></div>
+      {% else %}
+      <form method="POST" action="/chama/{{ chama.chama_id }}/contribute">
+        <div class="form-group">
+          <label class="form-label">Amount (KES)</label>
+          <input type="number" name="amount" class="form-control"
+                 value="{{ chama.contribution_amt or '' }}"
+                 min="1" step="50" placeholder="Enter amount" required>
+        </div>
+        <input type="hidden" name="payment_method" value="cash">
+        <input type="hidden" name="cycle_month" value="{{ now.strftime('%Y-%m') }}">
+        <button class="btn btn-teal" style="width:100%"><i class="fa fa-check"></i> Record Contribution</button>
+      </form>
+      {% endif %}
+    </div>
+        <!-- M-Pesa STK Push contribution -->
+        <div class="card" style="margin-top:16px;border-left:4px solid var(--green)">
+          <div class="card-title"><i class="fa fa-mobile-alt" style="color:var(--green)"></i> Pay via M-Pesa STK Push</div>
+          <form method="POST" action="/chama/{{ chama.chama_id }}/mpesa/contribute">
+            <div class="form-group">
+              <label class="form-label">Amount (KES)</label>
+              <input type="number" name="amount" class="form-control"
+                     value="{{ chama.contribution_amt or '' }}"
+                     min="10" step="50" placeholder="Enter amount" required>
+            </div>
+            <input type="hidden" name="cycle_month" value="{{ now.strftime('%Y-%m') }}">
+            <button class="btn btn-success" style="width:100%">
+              <i class="fa fa-mobile-alt"></i> Send M-Pesa Prompt
+            </button>
+            <p style="font-size:11px;color:var(--gray);margin-top:8px;text-align:center">
+              <i class="fa fa-info-circle"></i> M-Pesa STK push will be sent to your registered phone number.
+            </p>
+          </form>
+        </div>
+
+
+    <!-- Apply for loan -->
+    <div class="card">
+      <div class="card-title"><i class="fa fa-coins" style="color:var(--blue)"></i> Apply for Loan</div>
+      <form method="POST" action="/chama/{{ chama.chama_id }}/loan/apply">
+        <div class="form-group">
+          <label class="form-label">Loan Amount (KES)</label>
+          <input type="number" name="amount" class="form-control" min="500" step="500" placeholder="e.g., 5000" required>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Term (months)</label>
+            <select name="term_months" class="form-control">
+              <option>3</option><option>6</option><option>12</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Purpose</label>
+          <input type="text" name="purpose" class="form-control" placeholder="e.g., Business capital">
+        </div>
+        <button class="btn btn-primary" style="width:100%"><i class="fa fa-paper-plane"></i> Apply</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Next Payout -->
+  {% if next_payout %}
+  <div class="card" style="margin-top:20px;border-color:var(--gold)">
+    <div class="card-title"><i class="fa fa-rotate" style="color:var(--gold)"></i> Next Merry-Go-Round Payout</div>
+    <div style="display:flex;align-items:center;gap:16px">
+      <div style="width:52px;height:52px;border-radius:14px;background:linear-gradient(135deg,#d97706,#f59e0b);display:flex;align-items:center;justify-content:center;font-size:22px;color:#fff"><i class="fa fa-trophy"></i></div>
+      <div>
+        <div style="font-family:'Outfit',sans-serif;font-size:18px;font-weight:800;color:var(--navy)">{{ next_payout.full_name }}</div>
+        <div style="color:var(--gray);font-size:13px">Cycle #{{ next_payout.cycle_number }} · KES {{ "{:,.0f}".format(next_payout.amount) }}</div>
+      </div>
+      <span class="badge badge-warning" style="margin-left:auto">Pending</span>
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- Pending Loans to approve (admin/treasurer) -->
+  {% if my_role in ['admin','treasurer'] and pending_loans %}
+  <div class="card" style="margin-top:20px">
+    <div class="card-title"><i class="fa fa-clock" style="color:var(--gold)"></i> Pending Loan Approvals</div>
+    {% for loan in pending_loans %}
+    <div style="border:1px solid var(--border);border-radius:10px;padding:16px;margin-bottom:10px">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <div>
+          <div style="font-weight:700;color:var(--navy)">{{ loan.full_name }} — KES {{ "{:,.2f}".format(loan.amount) }}</div>
+          <div style="font-size:12px;color:var(--gray)">{{ loan.term_months }} months · {{ loan.purpose or 'No purpose stated' }}</div>
+        </div>
+        <div style="display:flex;gap:8px">
+          <form method="POST" action="/chama/{{ chama.chama_id }}/loan/{{ loan.id }}/approve" style="display:inline">
+            <input type="hidden" name="action" value="approve">
+            <button class="btn btn-success btn-sm">Approve</button>
+          </form>
+          <form method="POST" action="/chama/{{ chama.chama_id }}/loan/{{ loan.id }}/approve" style="display:inline">
+            <input type="hidden" name="action" value="reject">
+            <button class="btn btn-danger btn-sm">Reject</button>
+          </form>
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+</div>
+
+<!-- Members tab -->
+<div id="tab-members" class="tab-content">
+  <div class="card">
+    <div class="card-title"><i class="fa fa-users" style="color:var(--teal)"></i> Group Members</div>
+    {% if my_role == 'admin' %}
+    <div style="margin-bottom:16px;padding:12px;background:var(--off);border-radius:10px">
+      <div style="font-size:13px;font-weight:600;color:var(--navy);margin-bottom:6px"><i class="fa fa-link"></i> Invite Link</div>
+      {% if chama.invite_token %}
+      <div style="display:flex;gap:8px;align-items:center">
+        <input type="text" id="inviteLink" class="form-control form-control-sm" readonly
+               value="{{ request.host_url }}chama/{{ chama.chama_id }}/join/{{ chama.invite_token }}"
+               style="font-size:12px">
+        <button class="btn btn-secondary btn-sm" onclick="copyInvite()"><i class="fa fa-copy"></i></button>
+      </div>
+      {% endif %}
+    </div>
+    {% endif %}
+    {% for m in members %}
+    <div class="member-row">
+      <div style="display:flex;align-items:center;gap:12px">
+        <div class="member-av">{{ m.full_name[0] }}</div>
+        <div>
+          <div style="font-weight:600;color:var(--navy)">{{ m.full_name }}</div>
+          <div style="font-size:12px;color:var(--gray)">{{ m.member_no }} · Payout #{{ m.payout_order }}</div>
+        </div>
+      </div>
+      <span class="badge {% if m.role=='admin' %}badge-warning{% elif m.role=='treasurer' %}badge-purple{% elif m.role=='secretary' %}badge-info{% else %}badge-success{% endif %}">
+        {{ m.role|capitalize }}
+      </span>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+
+<!-- Contributions tab -->
+<div id="tab-contributions" class="tab-content">
+  <div class="card">
+    <div class="card-title"><i class="fa fa-wallet" style="color:var(--teal)"></i> Recent Contributions</div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Member</th><th>Amount</th><th>Cycle</th><th>Method</th><th>Status</th><th>Date</th></tr></thead>
+        <tbody>
+        {% for c in contributions %}
+        <tr>
+          <td><strong>{{ c.full_name }}</strong></td>
+          <td>KES {{ "{:,.2f}".format(c.amount) }}</td>
+          <td>{{ c.cycle_month }}</td>
+          <td><span class="badge badge-info">{{ (c.payment_method or 'cash')|upper }}</span></td>
+          <td><span class="badge {% if c.status=='completed' %}badge-success{% elif c.status=='pending' %}badge-warning{% else %}badge-danger{% endif %}">{{ c.status }}</span></td>
+          <td style="font-size:12px">{{ c.created_at[:16] }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="6" style="text-align:center;color:var(--gray);padding:30px">No contributions yet</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- Loans tab -->
+<div id="tab-loans" class="tab-content">
+  <div class="card">
+    <div class="card-title"><i class="fa fa-coins" style="color:var(--blue)"></i> Group Loans</div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Member</th><th>Amount</th><th>Outstanding</th><th>Term</th><th>Status</th><th>Date</th></tr></thead>
+        <tbody>
+        {% for l in pending_loans %}
+        <tr>
+          <td><strong>{{ l.full_name }}</strong></td>
+          <td>KES {{ "{:,.2f}".format(l.amount) }}</td>
+          <td>KES {{ "{:,.2f}".format(l.outstanding) }}</td>
+          <td>{{ l.term_months }} mo</td>
+          <td><span class="badge badge-warning">{{ l.status }}</span></td>
+          <td style="font-size:12px">{{ l.created_at[:16] }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="6" style="text-align:center;color:var(--gray);padding:30px">No loans yet</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- Ledger tab -->
+<div id="tab-ledger" class="tab-content">
+  <div class="card">
+    <div class="card-title"><i class="fa fa-list-ul" style="color:var(--navy)"></i> Wallet Ledger</div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Type</th><th>Category</th><th>Amount</th><th>Balance After</th><th>Description</th><th>Date</th></tr></thead>
+        <tbody>
+        {% for e in ledger %}
+        <tr>
+          <td><span class="badge {% if e.entry_type=='credit' %}badge-success{% else %}badge-danger{% endif %}">{{ e.entry_type|upper }}</span></td>
+          <td>{{ e.category|replace('_',' ')|title }}</td>
+          <td style="font-weight:700;color:{% if e.entry_type=='credit' %}var(--green){% else %}var(--red){% endif %}">KES {{ "{:,.2f}".format(e.amount) }}</td>
+          <td>KES {{ "{:,.2f}".format(e.balance_after) }}</td>
+          <td style="font-size:12px">{{ e.description or '—' }}</td>
+          <td style="font-size:12px">{{ e.created_at[:16] }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="6" style="text-align:center;color:var(--gray);padding:30px">No transactions yet</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function switchTab(name, btn){
+  document.querySelectorAll('.tab-content').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('tab-'+name).classList.add('active');
+  btn.classList.add('active');
+}
+function copyInvite(){
+  const el=document.getElementById('inviteLink');
+  el.select();
+  document.execCommand('copy');
+  showToast('Invite link copied!','success');
+}
+</script>
+{% endblock %}
+    <!-- Record Payout (admin/treasurer only) -->
+    {% if my_role in ['admin','treasurer'] %}
+    <div class="card" style="margin-top:20px;border-left:4px solid var(--gold)">
+      <div class="card-title"><i class="fa fa-plus-circle" style="color:var(--gold)"></i> Record New Payout</div>
+      <form method="POST" action="/chama/{{ chama.chama_id }}/payout/add">
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Recipient Member</label>
+            <select name="member_id" class="form-control" required>
+              <option value="">-- Select member --</option>
+              {% for m in members %}
+              <option value="{{ m.member_id }}">{{ m.full_name }} (Order #{{ m.payout_order }})</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Cycle Number</label>
+            <input type="number" name="cycle_number" class="form-control" min="1" value="1" required>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Payout Amount (KES)</label>
+          <input type="number" name="amount" class="form-control"
+                 value="{{ chama.wallet_balance|int if chama.wallet_balance else '' }}"
+                 min="1" step="100" required>
+        </div>
+        <button class="btn btn-warning" style="width:100%">
+          <i class="fa fa-money-bill-transfer"></i> Process Payout via M-Pesa
+        </button>
+      </form>
+    </div>
+    {% endif %}
+
+

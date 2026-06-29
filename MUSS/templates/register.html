@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Register – MUSS SACCO</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Plus Jakarta Sans',sans-serif;background:#f0f4ff;min-height:100vh;padding:20px}
+.top-bar{max-width:960px;margin:0 auto 24px;display:flex;align-items:center;justify-content:space-between}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none}
+.brand-icon{width:38px;height:38px;background:linear-gradient(135deg,#1d4ed8,#3b82f6);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:16px}
+.brand-name{font-size:16px;font-weight:800;color:#0a1628}
+.card{background:#fff;border-radius:20px;border:1px solid #e2e8f0;overflow:hidden;max-width:960px;margin:0 auto}
+.card-head{background:linear-gradient(135deg,#04122a,#1a56db);padding:28px 36px;color:#fff}
+.card-head h1{font-size:22px;font-weight:800}
+.card-head p{font-size:13px;color:rgba(255,255,255,.65);margin-top:4px}
+.steps{display:flex;gap:0;margin-top:20px}
+.step{display:flex;align-items:center;gap:8px;flex:1}
+.step-num{width:28px;height:28px;border-radius:50%;background:rgba(255,255,255,.15);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:#fff;flex-shrink:0}
+.step.done .step-num{background:rgba(16,185,129,.8)}
+.step.active .step-num{background:#fff;color:#1d4ed8}
+.step-label{font-size:11px;color:rgba(255,255,255,.6)}
+.step.active .step-label{color:#fff;font-weight:700}
+.step-line{flex:1;height:2px;background:rgba(255,255,255,.15);margin:0 8px}
+.body{padding:32px 36px}
+.section{margin-bottom:28px}
+.section-title{font-size:13px;font-weight:700;color:#1d4ed8;letter-spacing:.5px;text-transform:uppercase;margin-bottom:16px;display:flex;align-items:center;gap:8px}
+.section-title::after{content:'';flex:1;height:1px;background:#e8f0fe}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.form-grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px}
+.form-group{margin-bottom:0}
+.form-label{display:block;font-size:13px;font-weight:600;color:#374151;margin-bottom:6px}
+.form-label .req{color:#ef4444;margin-left:2px}
+.input-wrap{position:relative}
+.input-wrap i{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:#94a3b8;font-size:13px}
+.form-control{width:100%;padding:11px 13px;border:1.5px solid #e2e8f0;border-radius:10px;font-size:13.5px;font-family:inherit;outline:none;transition:.2s}
+.form-control:focus{border-color:#1d4ed8;box-shadow:0 0 0 3px rgba(29,78,216,.1)}
+.with-icon{padding-left:36px}
+.form-hint{font-size:11.5px;color:#94a3b8;margin-top:4px}
+.pwd-meter{height:4px;background:#e2e8f0;border-radius:100px;overflow:hidden;margin-top:6px}
+.pwd-bar{height:100%;border-radius:100px;transition:.3s;width:0}
+.pwd-txt{font-size:11px;color:#94a3b8;margin-top:3px}
+.submit-section{background:#f8fafc;border-top:1px solid #e2e8f0;padding:20px 36px;display:flex;justify-content:space-between;align-items:center}
+.btn-primary{background:linear-gradient(135deg,#1d4ed8,#2563eb);color:#fff;border:none;padding:13px 32px;border-radius:11px;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit;transition:.2s;display:inline-flex;align-items:center;gap:8px}
+.btn-primary:hover{transform:translateY(-1px);box-shadow:0 6px 20px rgba(29,78,216,.3)}
+.flash-stack{position:fixed;top:20px;right:20px;z-index:999;display:flex;flex-direction:column;gap:10px;max-width:340px}
+.flash{background:#fff;border-radius:10px;padding:12px 16px;display:flex;align-items:center;gap:10px;box-shadow:0 8px 24px rgba(0,0,0,.12);border-left:4px solid;font-size:13px}
+.flash.success{border-color:#10b981}.flash.danger{border-color:#ef4444}.flash.warning{border-color:#f59e0b}.flash.info{border-color:#3b82f6}
+@media(max-width:700px){.form-grid,.form-grid-3{grid-template-columns:1fr}.body{padding:20px}.submit-section{padding:16px 20px;flex-direction:column;gap:12px}}
+</style>
+</head>
+<body>
+
+<div class="flash-stack">
+{% with messages = get_flashed_messages(with_categories=true) %}
+{% if messages %}{% for cat, msg in messages %}
+<div class="flash {{ cat }}">
+  <i class="fas {% if cat=='success' %}fa-check-circle{% elif cat=='danger' %}fa-times-circle{% else %}fa-info-circle{% endif %}" style="color:{% if cat=='success' %}#10b981{% elif cat=='danger' %}#ef4444{% elif cat=='warning' %}#f59e0b{% else %}#3b82f6{% endif %}"></i>
+  <span>{{ msg }}</span>
+</div>
+{% endfor %}{% endif %}
+{% endwith %}
+</div>
+
+<div class="top-bar">
+  <a href="{{ url_for('index') }}" class="brand">
+    <div class="brand-icon">🏦</div>
+    <span class="brand-name">MUSS SACCO</span>
+  </a>
+  <span style="font-size:13px;color:#64748b">Already a member? <a href="{{ url_for('login') }}" style="color:#1d4ed8;font-weight:700">Sign In</a></span>
+</div>
+
+<div class="card">
+  <div class="card-head">
+    <h1>Open Your MUSS SACCO Account</h1>
+    <p>Complete registration in minutes. Your financial journey starts here.</p>
+    <div class="steps">
+      <div class="step active"><div class="step-num">1</div><div class="step-label">Personal Info</div></div>
+      <div class="step-line"></div>
+      <div class="step"><div class="step-num">2</div><div class="step-label">KYC / Employment</div></div>
+      <div class="step-line"></div>
+      <div class="step"><div class="step-num">3</div><div class="step-label">Beneficiary</div></div>
+      <div class="step-line"></div>
+      <div class="step"><div class="step-num">4</div><div class="step-label">Security</div></div>
+    </div>
+  </div>
+
+  <form method="POST" id="regForm">
+    <div class="body">
+
+      <!-- SECTION 1: PERSONAL -->
+      <div class="section">
+        <div class="section-title"><i class="fas fa-user"></i> Personal Information</div>
+        <div class="form-grid" style="gap:16px">
+          <div class="form-group">
+            <label class="form-label">Full Name <span class="req">*</span></label>
+            <div class="input-wrap">
+              <i class="fas fa-user"></i>
+              <input type="text" name="full_name" class="form-control with-icon" placeholder="As per National ID" required>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">National ID Number <span class="req">*</span></label>
+            <div class="input-wrap">
+              <i class="fas fa-id-card"></i>
+              <input type="text" name="national_id" class="form-control with-icon" placeholder="8-digit ID number" maxlength="8" minlength="8" pattern="[0-9]{8}" required>
+            </div>
+            <div class="form-hint">Kenya National Identity Card – 8 digits</div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Date of Birth</label>
+            <input type="date" name="date_of_birth" class="form-control">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Gender</label>
+            <select name="gender" class="form-control">
+              <option value="">Select gender...</option>
+              <option value="Male">Male</option>
+              <option value="Female">Female</option>
+              <option value="Other">Prefer not to say</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Phone Number <span class="req">*</span></label>
+            <div class="input-wrap">
+              <i class="fas fa-phone"></i>
+              <input type="tel" name="phone" class="form-control with-icon" placeholder="07XXXXXXXX or +254XXXXXXXXX" required>
+            </div>
+            <div class="form-hint">Safaricom M-Pesa number preferred</div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Email Address <span class="req">*</span></label>
+            <div class="input-wrap">
+              <i class="fas fa-envelope"></i>
+              <input type="email" name="email" class="form-control with-icon" placeholder="official@email.com" required>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Google / Personal Email</label>
+            <div class="input-wrap">
+              <i class="fab fa-google"></i>
+              <input type="email" name="google_email" class="form-control with-icon" placeholder="user@gmail.com">
+            </div>
+            <div class="form-hint">Optional – for Google login in future</div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">County</label>
+            <select name="county" class="form-control">
+              <option value="">Select county...</option>
+              {% for county in ['Nairobi','Mombasa','Kisumu','Nakuru','Machakos','Kiambu','Murang\'a','Embu','Meru','Nyeri','Uasin Gishu','Kakamega','Bungoma','Kisii','Migori','Homa Bay','Vihiga','Busia','Trans-Nzoia','Other'] %}
+              <option value="{{ county }}">{{ county }}</option>
+              {% endfor %}
+            </select>
+          </div>
+        </div>
+        <div class="form-group" style="margin-top:16px">
+          <label class="form-label">Physical Address</label>
+          <textarea name="address" class="form-control" rows="2" placeholder="e.g. Machakos University Campus, P.O Box 136-90100, Machakos"></textarea>
+        </div>
+      </div>
+
+      <!-- SECTION 2: EMPLOYMENT -->
+      <div class="section">
+        <div class="section-title"><i class="fas fa-briefcase"></i> Employment & Income (KYC)</div>
+        <div class="form-grid-3">
+          <div class="form-group">
+            <label class="form-label">Occupation / Role</label>
+            <select name="occupation" class="form-control">
+              <option value="">Select...</option>
+              <option value="Student">Student</option>
+              <option value="Lecturer">Lecturer</option>
+              <option value="Staff – Admin">Staff – Admin</option>
+              <option value="Staff – Technical">Staff – Technical</option>
+              <option value="Casual Worker">Casual Worker</option>
+              <option value="Self Employed">Self Employed</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Employer / Institution</label>
+            <input type="text" name="employer" class="form-control" placeholder="e.g. Machakos University" value="Machakos University">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Monthly Income (KES)</label>
+            <input type="number" name="monthly_income" class="form-control" placeholder="0" min="0">
+            <div class="form-hint">Used to calculate loan eligibility</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SECTION 3: BENEFICIARY -->
+      <div class="section">
+        <div class="section-title"><i class="fas fa-users"></i> Next of Kin / Beneficiary</div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label class="form-label">Beneficiary Full Name</label>
+            <input type="text" name="beneficiary_name" class="form-control" placeholder="Full legal name">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Relationship</label>
+            <select name="beneficiary_relationship" class="form-control">
+              <option value="">Select...</option>
+              <option value="Spouse">Spouse</option>
+              <option value="Parent">Parent</option>
+              <option value="Child">Child</option>
+              <option value="Sibling">Sibling</option>
+              <option value="Guardian">Guardian</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Beneficiary Phone</label>
+            <input type="tel" name="beneficiary_phone" class="form-control" placeholder="07XXXXXXXX">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Beneficiary National ID</label>
+            <input type="text" name="beneficiary_id_no" class="form-control" placeholder="8-digit ID number" maxlength="8">
+          </div>
+        </div>
+      </div>
+
+      <!-- SECTION 4: PASSWORD -->
+      <div class="section">
+        <div class="section-title"><i class="fas fa-shield-alt"></i> Account Security</div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label class="form-label">Password <span class="req">*</span></label>
+            <div class="input-wrap">
+              <i class="fas fa-lock"></i>
+              <input type="password" name="password" id="pwd" class="form-control with-icon" placeholder="Min 8 characters" minlength="8" required oninput="checkPwd(this.value)">
+            </div>
+            <div class="pwd-meter"><div class="pwd-bar" id="pwdBar"></div></div>
+            <div class="pwd-txt" id="pwdTxt">Enter a strong password</div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Confirm Password <span class="req">*</span></label>
+            <div class="input-wrap">
+              <i class="fas fa-lock"></i>
+              <input type="password" name="confirm_password" id="confirmPwd" class="form-control with-icon" placeholder="Re-enter password" required>
+            </div>
+            <div class="form-hint" id="matchTxt"></div>
+          </div>
+        </div>
+        <div style="background:#eff6ff;border-radius:10px;padding:14px;margin-top:14px;font-size:13px;color:#1d4ed8;border-left:3px solid #1d4ed8">
+          <i class="fas fa-info-circle"></i> <strong>Password Requirements:</strong> Minimum 8 characters. Use a mix of uppercase, lowercase, numbers and symbols for maximum security.
+        </div>
+      </div>
+
+      <!-- TERMS -->
+      <div style="background:#f8fafc;border-radius:12px;padding:16px;border:1.5px solid #e2e8f0">
+        <label style="display:flex;gap:12px;align-items:flex-start;cursor:pointer;font-size:13px;color:#374151;line-height:1.6">
+          <input type="checkbox" id="terms" required style="margin-top:3px;width:16px;height:16px;flex-shrink:0">
+          <span>I have read and agree to the <a href="#" style="color:#1d4ed8;font-weight:600">MUSS SACCO Terms and Conditions</a> and <a href="#" style="color:#1d4ed8;font-weight:600">Privacy Policy</a>. I confirm that all information provided is accurate and truthful. I understand that false information may result in rejection of my application.</span>
+        </label>
+        <label style="display:flex;gap:12px;align-items:flex-start;cursor:pointer;font-size:13px;color:#374151;margin-top:10px">
+          <input type="checkbox" required style="margin-top:3px;width:16px;height:16px;flex-shrink:0">
+          <span>I consent to MUSS SACCO sending me SMS and email notifications regarding my account, transactions, and SACCO updates as per Kenya's Data Protection Act 2019.</span>
+        </label>
+      </div>
+
+    </div>
+
+    <div class="submit-section">
+      <div style="font-size:13px;color:#64748b">
+        <i class="fas fa-lock" style="color:#10b981"></i> Your data is encrypted and secure
+      </div>
+      <button type="submit" class="btn-primary" onclick="return validateForm()">
+        <i class="fas fa-user-plus"></i> Create My Account
+      </button>
+    </div>
+  </form>
+</div>
+
+<script>
+function checkPwd(v){
+  let score=0;
+  if(v.length>=8)score++;if(v.length>=12)score++;
+  if(/[A-Z]/.test(v))score++;if(/[0-9]/.test(v))score++;
+  if(/[^a-zA-Z0-9]/.test(v))score++;
+  const bar=document.getElementById('pwdBar'),txt=document.getElementById('pwdTxt');
+  const levels=[
+    [0,'#e2e8f0',''],
+    [20,'#ef4444','Very weak'],
+    [40,'#f59e0b','Weak'],
+    [60,'#3b82f6','Fair'],
+    [80,'#10b981','Strong'],
+    [100,'#16a34a','Very strong']
+  ];
+  const l=levels[Math.min(score,5)];
+  bar.style.width=l[0]+'%';bar.style.background=l[1];
+  txt.textContent=l[2];txt.style.color=l[1];
+}
+document.getElementById('confirmPwd').addEventListener('input',function(){
+  const match=this.value===document.getElementById('pwd').value;
+  document.getElementById('matchTxt').textContent=match?'✅ Passwords match':'❌ Passwords do not match';
+  document.getElementById('matchTxt').style.color=match?'#10b981':'#ef4444';
+  this.style.borderColor=match?'#10b981':'#ef4444';
+});
+function validateForm(){
+  const p1=document.getElementById('pwd').value,p2=document.getElementById('confirmPwd').value;
+  if(p1!==p2){alert('Passwords do not match!');return false;}
+  if(p1.length<8){alert('Password must be at least 8 characters!');return false;}
+  return true;
+}
+setTimeout(()=>{document.querySelectorAll('.flash').forEach(e=>{e.style.transition='.3s';e.style.opacity='0';setTimeout(()=>e.remove(),300)})},5000);
+</script>
+</body>
+</html>

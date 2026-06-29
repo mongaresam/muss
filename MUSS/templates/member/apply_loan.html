@@ -1,0 +1,253 @@
+{% extends 'base.html' %}
+{% block title %}Apply for Loan – MUSS SACCO{% endblock %}
+{% block page_title %}Apply for a Loan{% endblock %}
+{% block page_subtitle %}Real-time eligibility check and EMI calculator{% endblock %}
+
+{% block content %}
+<div style="display:grid;grid-template-columns:1fr 360px;gap:24px">
+
+  <!-- APPLICATION FORM -->
+  <div class="card">
+    <div class="card-header">
+      <h3><i class="fas fa-file-signature" style="color:#1d4ed8;margin-right:8px"></i>Loan Application Form</h3>
+      <span class="badge badge-blue">Eligibility: KES {{ "{:,.0f}".format(eligibility.available) }}</span>
+    </div>
+    <div class="card-body">
+      <form method="POST" id="loanForm">
+
+        <!-- PRODUCT SELECTION -->
+        <div class="form-group">
+          <label class="form-label">Loan Product<span>*</span></label>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:4px" id="productCards">
+            {% for p in products %}
+            <label style="cursor:pointer">
+              <input type="radio" name="product_id" value="{{ p.product_id }}" style="display:none" class="product-radio"
+                     data-min="{{ p.min_amount }}" data-max="{{ p.max_amount }}" data-rate="{{ p.interest_rate }}"
+                     data-minterm="{{ p.min_term }}" data-maxterm="{{ p.max_term }}" data-fee="{{ p.processing_fee }}"
+                     {% if loop.first %}checked{% endif %}
+                     onchange="onProductChange(this)">
+              <div class="product-card {% if loop.first %}selected{% endif %}" style="border:2px solid {% if loop.first %}var(--blue2){% else %}var(--border){% endif %};border-radius:12px;padding:14px;transition:.2s">
+                <div style="font-size:13px;font-weight:700;color:var(--text)">{{ p.name }}</div>
+                <div style="font-size:20px;font-weight:900;color:var(--blue2);margin:4px 0">{{ p.interest_rate }}%<span style="font-size:11px;font-weight:400;color:var(--muted)"> p.a.</span></div>
+                <div style="font-size:11px;color:var(--muted)">KES {{ "{:,.0f}".format(p.min_amount) }} – {{ "{:,.0f}".format(p.max_amount) }}</div>
+                <div style="font-size:11px;color:var(--muted)">{{ p.min_term }}–{{ p.max_term }} months</div>
+              </div>
+            </label>
+            {% endfor %}
+          </div>
+        </div>
+
+        <div class="form-grid">
+          <div class="form-group">
+            <label class="form-label">Loan Amount (KES)<span>*</span></label>
+            <input type="number" name="amount" id="loanAmount" class="form-control" placeholder="e.g. 50000"
+                   min="1000" required oninput="calcLoan()">
+            <div class="form-hint" id="amountHint">Enter amount between selected product range</div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Repayment Period (Months)<span>*</span></label>
+            <input type="number" name="term" id="loanTerm" class="form-control" placeholder="e.g. 12"
+                   min="1" max="60" required oninput="calcLoan()">
+            <div class="form-hint" id="termHint">Enter repayment period in months</div>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Loan Purpose<span>*</span></label>
+          <select name="purpose" class="form-control" required>
+            <option value="">Select purpose...</option>
+            <option>School Fees / Education</option>
+            <option>Medical Emergency</option>
+            <option>Business Capital</option>
+            <option>Asset Purchase</option>
+            <option>Land / Construction</option>
+            <option>Household Items</option>
+            <option>Debt Consolidation</option>
+            <option>Travel</option>
+            <option>Other</option>
+          </select>
+        </div>
+
+        <div class="form-grid">
+          <div class="form-group">
+            <label class="form-label">Guarantor 1 (Member No.)</label>
+            <input type="text" name="guarantor1_id" class="form-control" placeholder="e.g. MUSS000123">
+            <div class="form-hint">Optional – increases eligibility</div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Guarantor 2 (Member No.)</label>
+            <input type="text" name="guarantor2_id" class="form-control" placeholder="e.g. MUSS000456">
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Collateral (if any)</label>
+          <input type="text" name="collateral" class="form-control" placeholder="e.g. Title deed, Vehicle logbook">
+        </div>
+
+        <!-- ELIGIBILITY CHECK -->
+        <div style="background:#f8fafc;border-radius:12px;padding:16px;margin-bottom:20px;border:1.5px solid var(--border)" id="eligibilityBox">
+          <div style="font-size:13px;font-weight:700;margin-bottom:10px">📊 Eligibility Check</div>
+          <div style="display:flex;gap:12px;flex-wrap:wrap">
+            <div style="flex:1;min-width:120px;background:#fff;border-radius:8px;padding:10px;border:1px solid var(--border)">
+              <div style="font-size:11px;color:var(--muted)">Your Savings</div>
+              <div style="font-size:15px;font-weight:700;color:#1d4ed8">KES {{ "{:,.0f}".format(eligibility.total_savings) }}</div>
+            </div>
+            <div style="flex:1;min-width:120px;background:#fff;border-radius:8px;padding:10px;border:1px solid var(--border)">
+              <div style="font-size:11px;color:var(--muted)">Max Eligible</div>
+              <div style="font-size:15px;font-weight:700;color:#16a34a">KES {{ "{:,.0f}".format(eligibility.max_eligible) }}</div>
+            </div>
+            <div style="flex:1;min-width:120px;background:#fff;border-radius:8px;padding:10px;border:1px solid var(--border)">
+              <div style="font-size:11px;color:var(--muted)">Available</div>
+              <div style="font-size:15px;font-weight:700;color:#d97706">KES {{ "{:,.0f}".format(eligibility.available) }}</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- TERMS AGREEMENT -->
+        <div style="background:#fff7ed;border-radius:10px;padding:14px;margin-bottom:20px;border-left:3px solid #f59e0b;font-size:12px;color:#92400e;line-height:1.6">
+          <i class="fas fa-exclamation-triangle"></i> <strong>Important:</strong> By submitting this application, you confirm that all information provided is accurate. False information may lead to rejection and legal action. Loan approval is subject to credit assessment.
+        </div>
+
+        <label style="display:flex;gap:10px;align-items:flex-start;cursor:pointer;margin-bottom:20px;font-size:13px">
+          <input type="checkbox" required style="margin-top:3px">
+          <span>I agree to the MUSS SACCO terms and conditions, and confirm all information is truthful.</span>
+        </label>
+
+        <button type="submit" class="btn btn-primary" style="width:100%;justify-content:center;padding:14px">
+          <i class="fas fa-paper-plane"></i> Submit Loan Application
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- CALCULATOR PANEL -->
+  <div style="display:flex;flex-direction:column;gap:18px">
+
+    <!-- LIVE CALCULATOR -->
+    <div class="card">
+      <div class="card-header"><h3>🧮 EMI Calculator</h3></div>
+      <div class="card-body">
+        <div id="calcPlaceholder" style="text-align:center;padding:20px;color:var(--muted)">
+          <i class="fas fa-calculator" style="font-size:36px;opacity:.3;display:block;margin-bottom:10px"></i>
+          <div style="font-size:13px">Enter amount and term to calculate</div>
+        </div>
+        <div id="calcResults" style="display:none">
+          <div style="background:linear-gradient(135deg,#1d4ed8,#3b82f6);border-radius:14px;padding:20px;color:#fff;text-align:center;margin-bottom:16px">
+            <div style="font-size:12px;opacity:.8;margin-bottom:4px">Monthly Repayment</div>
+            <div style="font-size:36px;font-weight:900" id="emiVal">KES 0</div>
+            <div style="font-size:11px;opacity:.7;margin-top:4px" id="emiMonths">for 0 months</div>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px">
+            <div style="background:#f0fdf4;border-radius:10px;padding:12px;text-align:center">
+              <div style="font-size:11px;color:var(--muted)">Total Repayable</div>
+              <div style="font-size:16px;font-weight:800;color:#16a34a" id="totalVal">KES 0</div>
+            </div>
+            <div style="background:#fff7ed;border-radius:10px;padding:12px;text-align:center">
+              <div style="font-size:11px;color:var(--muted)">Total Interest</div>
+              <div style="font-size:16px;font-weight:800;color:#d97706" id="interestVal">KES 0</div>
+            </div>
+          </div>
+          <div style="background:#f8fafc;border-radius:10px;padding:12px;margin-bottom:14px">
+            <div style="font-size:12px;font-weight:700;margin-bottom:8px;color:var(--text)">First 6 Months Schedule</div>
+            <table style="width:100%;font-size:11px;border-collapse:collapse" id="scheduleTable">
+              <thead><tr style="color:var(--muted)"><th style="text-align:left;padding:4px">Month</th><th style="text-align:right;padding:4px">Payment</th><th style="text-align:right;padding:4px">Balance</th></tr></thead>
+              <tbody id="scheduleBody"></tbody>
+            </table>
+          </div>
+          <div style="font-size:11px;color:var(--muted);text-align:center">
+            <i class="fas fa-info-circle"></i> Processing fee applies at disbursement
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- PRODUCT DETAILS -->
+    <div class="card" id="productDetail">
+      <div class="card-header"><h3>📋 Product Details</h3></div>
+      <div class="card-body" style="font-size:13px" id="productDetailBody">
+        <div style="color:var(--muted)">Select a loan product to see details</div>
+      </div>
+    </div>
+
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let currentRate = {{ products[0].interest_rate if products else 12 }};
+let currentMin = {{ products[0].min_amount if products else 1000 }};
+let currentMax = {{ products[0].max_amount if products else 50000 }};
+let currentMinTerm = {{ products[0].min_term if products else 1 }};
+let currentMaxTerm = {{ products[0].max_term if products else 12 }};
+let currentFee = {{ products[0].processing_fee if products else 0 }};
+
+function onProductChange(el){
+  currentRate=parseFloat(el.dataset.rate);
+  currentMin=parseFloat(el.dataset.min);
+  currentMax=parseFloat(el.dataset.max);
+  currentMinTerm=parseInt(el.dataset.minterm);
+  currentMaxTerm=parseInt(el.dataset.maxterm);
+  currentFee=parseFloat(el.dataset.fee);
+  document.getElementById('loanAmount').min=currentMin;
+  document.getElementById('loanAmount').max=currentMax;
+  document.getElementById('loanTerm').min=currentMinTerm;
+  document.getElementById('loanTerm').max=currentMaxTerm;
+  document.getElementById('amountHint').textContent=`KES ${currentMin.toLocaleString()} – KES ${currentMax.toLocaleString()}`;
+  document.getElementById('termHint').textContent=`${currentMinTerm} – ${currentMaxTerm} months`;
+  // Style selected card
+  document.querySelectorAll('.product-card').forEach(c=>{
+    c.style.borderColor='var(--border)';c.classList.remove('selected');
+  });
+  const card=el.closest('label').querySelector('.product-card');
+  card.style.borderColor='var(--blue2)';card.classList.add('selected');
+  updateProductDetail();
+  calcLoan();
+}
+
+function updateProductDetail(){
+  document.getElementById('productDetailBody').innerHTML=`
+    <div style="display:flex;flex-direction:column;gap:10px">
+      <div style="display:flex;justify-content:space-between"><span style="color:var(--muted)">Interest Rate</span><span style="font-weight:700">${currentRate}% p.a.</span></div>
+      <div style="display:flex;justify-content:space-between"><span style="color:var(--muted)">Loan Range</span><span style="font-weight:700">KES ${currentMin.toLocaleString()} – ${currentMax.toLocaleString()}</span></div>
+      <div style="display:flex;justify-content:space-between"><span style="color:var(--muted)">Term Range</span><span style="font-weight:700">${currentMinTerm} – ${currentMaxTerm} months</span></div>
+      <div style="display:flex;justify-content:space-between"><span style="color:var(--muted)">Processing Fee</span><span style="font-weight:700">KES ${currentFee.toLocaleString()}</span></div>
+    </div>`;
+}
+
+async function calcLoan(){
+  const principal=parseFloat(document.getElementById('loanAmount').value)||0;
+  const term=parseInt(document.getElementById('loanTerm').value)||0;
+  if(principal<100||term<1){document.getElementById('calcPlaceholder').style.display='block';document.getElementById('calcResults').style.display='none';return;}
+  try{
+    const r=await fetch('/api/loan-calculator',{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({principal,rate:currentRate,term})
+    });
+    const data=await r.json();
+    if(data.error){return;}
+    document.getElementById('calcPlaceholder').style.display='none';
+    document.getElementById('calcResults').style.display='block';
+    document.getElementById('emiVal').textContent='KES '+data.emi.toLocaleString('en-KE',{minimumFractionDigits:2});
+    document.getElementById('emiMonths').textContent=`for ${term} months`;
+    document.getElementById('totalVal').textContent='KES '+data.total.toLocaleString('en-KE',{minimumFractionDigits:2});
+    document.getElementById('interestVal').textContent='KES '+data.interest.toLocaleString('en-KE',{minimumFractionDigits:2});
+    const tbody=document.getElementById('scheduleBody');
+    tbody.innerHTML=data.schedule.map(s=>`
+      <tr style="border-top:1px solid #f0f0f0">
+        <td style="padding:5px 4px">${s.month} – ${s.due_date}</td>
+        <td style="text-align:right;padding:5px 4px;font-weight:600">KES ${s.payment.toLocaleString()}</td>
+        <td style="text-align:right;padding:5px 4px;color:var(--muted)">KES ${s.balance.toLocaleString()}</td>
+      </tr>`).join('');
+  }catch(e){console.error(e)}
+}
+
+// Init first product
+document.addEventListener('DOMContentLoaded',()=>{
+  updateProductDetail();
+  const first=document.querySelector('.product-radio');
+  if(first) onProductChange(first);
+});
+</script>
+{% endblock %}

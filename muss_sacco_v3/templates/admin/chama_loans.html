@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Chama Loans – Admin{% endblock %}
+{% block page_title %}Chama Loans{% endblock %}
+{% block page_sub %}All group table-banking loans across the platform{% endblock %}
+{% block content %}
+<div class="card">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+    <div class="card-title" style="margin-bottom:0"><i class="fa fa-coins" style="color:var(--blue)"></i> All Chama Loans</div>
+    <input type="text" id="srch" class="form-control" placeholder="Search…" style="max-width:220px" oninput="filterTable('loanTbl',this.value)">
+  </div>
+  <div class="table-wrap">
+    <table id="loanTbl">
+      <thead>
+        <tr><th>Ref</th><th>Chama</th><th>Member</th><th>Phone</th><th>Amount</th><th>Outstanding</th><th>Rate</th><th>Term</th><th>Status</th><th>Date</th></tr>
+      </thead>
+      <tbody>
+      {% for l in loans %}
+      <tr>
+        <td><code style="font-size:11px;background:var(--off);padding:2px 6px;border-radius:4px">{{ l.loan_ref }}</code></td>
+        <td><strong>{{ l.chama_name }}</strong></td>
+        <td>{{ l.full_name }}</td>
+        <td>{{ l.phone }}</td>
+        <td>KES {{ "{:,.2f}".format(l.amount) }}</td>
+        <td style="font-weight:700;color:{% if l.outstanding > 0 %}var(--red){% else %}var(--green){% endif %}">KES {{ "{:,.2f}".format(l.outstanding) }}</td>
+        <td>{{ l.interest_rate }}%</td>
+        <td>{{ l.term_months }} mo</td>
+        <td><span class="badge {% if l.status=='active' %}badge-success{% elif l.status=='pending' %}badge-warning{% elif l.status=='paid' %}badge-info{% elif l.status=='rejected' %}badge-danger{% else %}badge-gray{% endif %}">{{ l.status|capitalize }}</span></td>
+        <td style="font-size:12px">{{ l.created_at[:10] }}</td>
+      </tr>
+      {% else %}
+      <tr><td colspan="10" style="text-align:center;padding:40px;color:var(--gray)">No chama loans found</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+function filterTable(id,q){
+  document.querySelectorAll(`#${id} tbody tr`).forEach(r=>{
+    r.style.display=r.textContent.toLowerCase().includes(q.toLowerCase())?'':'none';
+  });
+}
+</script>
+{% endblock %}

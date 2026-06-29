@@ -1,0 +1,259 @@
+{% extends "base.html" %}
+{% block title %}Reports – MUSS SACCO Admin{% endblock %}
+{% block page_title %}Reports & Analytics{% endblock %}
+{% block page_sub %}Financial overview & performance metrics{% endblock %}
+
+{% block extra_head %}
+<style>
+.period-tabs{display:flex;gap:6px;margin-bottom:28px;flex-wrap:wrap}
+.period-tab{padding:8px 18px;border:1.5px solid var(--border);border-radius:8px;font-size:13px;font-weight:600;text-decoration:none;color:var(--gray);transition:.2s}
+.period-tab:hover{border-color:var(--blue-l);color:var(--blue)}
+.period-tab.active{background:var(--blue);color:#fff;border-color:var(--blue)}
+
+.metric-big{text-align:center;padding:28px;background:#fff;border:1px solid var(--border);border-radius:var(--radius)}
+.metric-big-val{font-family:'Outfit',sans-serif;font-size:36px;font-weight:900;color:var(--navy)}
+.metric-big-label{font-size:13px;color:var(--gray);margin-top:6px}
+.metric-big-sub{font-size:12px;font-weight:600;margin-top:8px}
+
+.report-section{background:#fff;border:1px solid var(--border);border-radius:var(--radius);padding:24px;margin-bottom:24px}
+.report-section-title{font-family:'Outfit',sans-serif;font-size:16px;font-weight:800;color:var(--navy);margin-bottom:20px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+
+/* Summary Table */
+.summary-table{width:100%;border-collapse:collapse}
+.summary-table td,.summary-table th{padding:12px 16px;border-bottom:1px solid #f1f5f9;font-size:14px}
+.summary-table thead th{background:var(--off);font-size:11px;text-transform:uppercase;letter-spacing:.8px;color:var(--gray)}
+.summary-table tr:last-child td{border-bottom:none;font-weight:700;background:var(--off)}
+
+/* Loan Type Cards */
+.ltype-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px}
+.ltype-card{background:var(--off);border-radius:12px;padding:16px;border-left:4px solid var(--blue)}
+.ltype-name{font-size:13px;font-weight:700;color:var(--navy);margin-bottom:8px}
+.ltype-count{font-family:'Outfit',sans-serif;font-size:24px;font-weight:800;color:var(--blue)}
+.ltype-amount{font-size:12px;color:var(--gray);margin-top:4px}
+
+/* Monthly trend */
+.trend-row{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid #f1f5f9}
+.trend-row:last-child{border-bottom:none}
+.trend-month{font-size:13px;font-weight:600;color:var(--navy);min-width:80px}
+.trend-bar-wrap{flex:1;background:var(--border);border-radius:100px;height:12px;overflow:hidden}
+.trend-bar{height:100%;border-radius:100px;background:linear-gradient(90deg,var(--blue),var(--blue-l));transition:.6s ease}
+.trend-amount{font-family:'Outfit',sans-serif;font-size:14px;font-weight:700;color:var(--navy);min-width:120px;text-align:right}
+
+/* Top savers */
+.saver-row{display:flex;align-items:center;gap:14px;padding:12px 0;border-bottom:1px solid #f1f5f9}
+.saver-row:last-child{border-bottom:none}
+.saver-rank{font-family:'Outfit',sans-serif;font-size:18px;font-weight:900;color:var(--blue);min-width:30px}
+.saver-avatar{width:36px;height:36px;border-radius:10px;background:linear-gradient(135deg,var(--blue),var(--blue-l));color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;flex-shrink:0}
+.saver-name{flex:1;font-size:13px;font-weight:600;color:var(--navy)}
+.saver-no{font-size:11px;color:var(--gray)}
+.saver-amount{font-family:'Outfit',sans-serif;font-size:15px;font-weight:800;color:var(--green)}
+
+/* Audit log */
+.audit-row{display:flex;gap:12px;padding:10px;background:var(--off);border-radius:8px;margin-bottom:8px;font-size:12px}
+.audit-action{font-weight:700;color:var(--navy)}
+.audit-meta{color:var(--gray)}
+.audit-time{color:var(--gray);white-space:nowrap;margin-left:auto}
+
+/* Export buttons */
+.export-group{display:flex;gap:10px;flex-wrap:wrap}
+</style>
+{% endblock %}
+
+{% block content %}
+
+<!-- Dividend Distribution -->
+<div class="card" style="margin-bottom:24px;border-left:4px solid var(--gold)">
+  <div class="card-title"><i class="fa fa-coins" style="color:var(--gold)"></i> Distribute Dividends</div>
+  <p style="font-size:13px;color:var(--gray);margin-bottom:16px">
+    Credit annual dividend to all verified active members based on their savings balance.
+  </p>
+  <form method="POST" action="/admin/dividends/distribute" style="display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap">
+    <div class="form-group" style="margin-bottom:0;min-width:180px">
+      <label class="form-label">Period</label>
+      <input type="text" name="period" class="form-control" value="{{ now.strftime('%Y-Annual') }}" required>
+    </div>
+    <div class="form-group" style="margin-bottom:0;min-width:140px">
+      <label class="form-label">Rate (%)</label>
+      <input type="number" name="rate" class="form-control" value="{{ settings.get('dividend_rate','8') }}" min="0" max="100" step="0.5" required>
+    </div>
+    <button type="submit" class="btn btn-warning"
+            onclick="return confirm('Distribute dividends to all verified members?')">
+      <i class="fa fa-paper-plane"></i> Distribute Dividends
+    </button>
+  </form>
+</div>
+
+
+
+<!-- Period Filter -->
+<div class="period-tabs">
+  {% for p, label in [('today','Today'),('week','This Week'),('month','This Month'),('year','This Year'),('all','All Time')] %}
+  <a href="?period={{ p }}" class="period-tab {% if period == p %}active{% endif %}">{{ label }}</a>
+  {% endfor %}
+</div>
+
+<!-- Top Metrics -->
+<div class="stat-grid" style="grid-template-columns:repeat(4,1fr);margin-bottom:24px">
+  <div class="metric-big">
+    <div class="metric-big-val">{{ '{:,.0f}'.format(total_savings) }}</div>
+    <div class="metric-big-label">Total Savings (KES)</div>
+    <div class="metric-big-sub" style="color:var(--green)">{{ total_members }} members</div>
+  </div>
+  <div class="metric-big">
+    <div class="metric-big-val">{{ '{:,.0f}'.format(total_loans) }}</div>
+    <div class="metric-big-label">Loan Portfolio (KES)</div>
+    <div class="metric-big-sub" style="color:var(--blue)">{{ active_loans }} active loans</div>
+  </div>
+  <div class="metric-big">
+    <div class="metric-big-val">{{ '{:,.0f}'.format(total_deposits) }}</div>
+    <div class="metric-big-label">Deposits – Period (KES)</div>
+    <div class="metric-big-sub" style="color:var(--gray)">{{ txn_count }} transactions</div>
+  </div>
+  <div class="metric-big">
+    <div class="metric-big-val">{{ verified_m }}</div>
+    <div class="metric-big-label">Verified Members</div>
+    <div class="metric-big-sub" style="color:var(--gold)">{{ total_members - verified_m }} pending</div>
+  </div>
+</div>
+
+<!-- Export Buttons -->
+<div class="report-section">
+  <div class="report-section-title">
+    <span><i class="fa fa-download" style="color:var(--blue)"></i> Export Reports</span>
+  </div>
+  <div class="export-group">
+    <a href="/admin/reports/export?type=members" class="btn btn-primary"><i class="fa fa-users"></i> Export Members CSV</a>
+    <a href="/admin/reports/export?type=loans" class="btn btn-secondary"><i class="fa fa-hand-holding-usd"></i> Export Loans CSV</a>
+    <a href="/admin/reports/export?type=transactions" class="btn btn-secondary"><i class="fa fa-exchange-alt"></i> Export Transactions CSV</a>
+  </div>
+</div>
+
+<!-- Main Grid -->
+<div style="display:grid;grid-template-columns:1.5fr 1fr;gap:24px;margin-bottom:24px">
+
+  <!-- Monthly Savings Trend -->
+  <div class="report-section">
+    <div class="report-section-title"><span><i class="fa fa-chart-line" style="color:var(--blue)"></i> Monthly Deposits (Last 6 Months)</span></div>
+    {% if monthly %}
+    {% set max_dep = monthly|map(attribute='deposits')|max %}
+    {% for m in monthly %}
+    <div class="trend-row">
+      <div class="trend-month">{{ m.month }}</div>
+      <div class="trend-bar-wrap">
+        <div class="trend-bar" style="width:{{ ((m.deposits / max_dep) * 100)|round|int if max_dep > 0 else 0 }}%"></div>
+      </div>
+      <div class="trend-amount">KES {{ '{:,.0f}'.format(m.deposits) }}</div>
+    </div>
+    {% endfor %}
+    {% else %}
+    <div class="empty-state"><div class="empty-icon">📊</div><div class="empty-title">No data yet</div></div>
+    {% endif %}
+  </div>
+
+  <!-- Right column -->
+  <div style="display:flex;flex-direction:column;gap:24px">
+
+    <!-- Loan Status Summary -->
+    <div class="report-section" style="padding:20px">
+      <div class="report-section-title" style="margin-bottom:14px"><span><i class="fa fa-hand-holding-usd" style="color:var(--purple)"></i> Loan Status</span></div>
+      {% for ls in loan_status %}
+      <div style="display:flex;align-items:center;justify-content:space-between;padding:10px;background:var(--off);border-radius:8px;margin-bottom:8px">
+        <div style="display:flex;align-items:center;gap:10px">
+          <span class="badge {% if ls.status=='approved' %}badge-success{% elif ls.status=='rejected' %}badge-danger{% elif ls.status=='pending' %}badge-warning{% else %}badge-info{% endif %}">{{ ls.status.title() }}</span>
+        </div>
+        <div style="text-align:right">
+          <div style="font-family:'Outfit',sans-serif;font-weight:700;color:var(--navy)">{{ ls.cnt }}</div>
+          <div style="font-size:11px;color:var(--gray)">KES {{ '{:,.0f}'.format(ls.total) }}</div>
+        </div>
+      </div>
+      {% endfor %}
+      <div style="display:flex;justify-content:space-between;padding:10px;background:var(--navy);border-radius:8px;color:#fff;margin-top:8px">
+        <span style="font-size:13px;font-weight:700">Completed</span>
+        <span style="font-family:'Outfit',sans-serif;font-weight:800">{{ completed_l }}</span>
+      </div>
+    </div>
+
+    <!-- Top Savers -->
+    <div class="report-section" style="padding:20px">
+      <div class="report-section-title" style="margin-bottom:14px"><span><i class="fa fa-trophy" style="color:var(--gold)"></i> Top Savers</span></div>
+      {% for s in top_savers %}
+      <div class="saver-row">
+        <div class="saver-rank">{{ loop.index }}</div>
+        <div class="saver-avatar">{{ s.full_name[0] }}</div>
+        <div>
+          <div class="saver-name">{{ s.full_name }}</div>
+          <div class="saver-no">{{ s.member_no }}</div>
+        </div>
+        <div class="saver-amount">{{ '{:,.0f}'.format(s.total_savings) }}</div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+<!-- Loan Products Breakdown -->
+<div class="report-section">
+  <div class="report-section-title"><span><i class="fa fa-layer-group" style="color:var(--green)"></i> Loan Products Performance</span></div>
+  <div class="ltype-grid">
+    {% for lt in loan_types %}
+    <div class="ltype-card">
+      <div class="ltype-name">{{ lt.name }}</div>
+      <div class="ltype-count">{{ lt.cnt }}</div>
+      <div class="ltype-amount">KES {{ '{:,.0f}'.format(lt.total) }}</div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+
+<!-- Summary Table -->
+<div class="report-section">
+  <div class="report-section-title"><span><i class="fa fa-table" style="color:var(--navy)"></i> Financial Summary</span></div>
+  <div class="table-wrap">
+    <table class="summary-table">
+      <thead><tr><th>Metric</th><th>Value</th><th>Notes</th></tr></thead>
+      <tbody>
+        <tr><td>Total Members</td><td style="font-family:'Outfit',sans-serif;font-weight:700">{{ total_members }}</td><td>{{ verified_m }} verified, {{ total_members - verified_m }} pending</td></tr>
+        <tr><td>Total Savings Balance</td><td style="font-family:'Outfit',sans-serif;font-weight:700;color:var(--green)">KES {{ '{:,.2f}'.format(total_savings) }}</td><td>All active savings accounts</td></tr>
+        <tr><td>Active Loan Portfolio</td><td style="font-family:'Outfit',sans-serif;font-weight:700;color:var(--red)">KES {{ '{:,.2f}'.format(total_loans) }}</td><td>{{ active_loans }} active loans outstanding</td></tr>
+        <tr><td>Completed Loans</td><td style="font-family:'Outfit',sans-serif;font-weight:700">{{ completed_l }}</td><td>Successfully fully repaid</td></tr>
+        <tr><td>Deposits (Period)</td><td style="font-family:'Outfit',sans-serif;font-weight:700;color:var(--blue)">KES {{ '{:,.2f}'.format(total_deposits) }}</td><td>{{ txn_count }} transactions in selected period</td></tr>
+        <tr><td>Loan-to-Savings Ratio</td><td style="font-family:'Outfit',sans-serif;font-weight:700">{{ ((total_loans / total_savings * 100)|round(1) if total_savings > 0 else 0) }}%</td><td>Portfolio health indicator</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Recent Audit Logs -->
+<div class="report-section">
+  <div class="report-section-title">
+    <span><i class="fa fa-shield-alt" style="color:var(--red)"></i> Recent Audit Trail</span>
+    <a href="/admin/audit" class="btn btn-sm btn-secondary">View All</a>
+  </div>
+  {% for log in audit[:10] %}
+  <div class="audit-row">
+    <span class="audit-action">{{ log.action }}</span>
+    <span class="audit-meta">by {{ log.actor_name or 'System' }}</span>
+    {% if log.entity %}<span class="badge badge-gray">{{ log.entity }}</span>{% endif %}
+    {% if log.ip_address %}<span style="font-family:monospace;color:var(--gray);font-size:11px">{{ log.ip_address }}</span>{% endif %}
+    <span class="audit-time">{{ log.created_at[:16] }}</span>
+  </div>
+  {% endfor %}
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+// Add enumerate filter workaround
+document.addEventListener('DOMContentLoaded', () => {
+  // Animate trend bars
+  setTimeout(() => {
+    document.querySelectorAll('.trend-bar').forEach(bar => {
+      const w = bar.style.width;
+      bar.style.width = '0';
+      setTimeout(() => bar.style.width = w, 100);
+    });
+  }, 200);
+});
+</script>
+{% endblock %}

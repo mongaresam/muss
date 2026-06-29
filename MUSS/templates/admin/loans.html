@@ -1,0 +1,210 @@
+{% extends 'base.html' %}
+{% block title %}Loans – Admin{% endblock %}
+{% block page_title %}Loan Management{% endblock %}
+{% block page_subtitle %}Review applications, approve and track active loans{% endblock %}
+
+{% block content %}
+<!-- FILTER TABS -->
+<div style="display:flex;gap:6px;margin-bottom:20px;flex-wrap:wrap">
+  {% for s, label, color in [('pending','⏳ Pending','amber'),('approved','✅ Approved','green'),('rejected','❌ Rejected','red'),('all','📋 All','gray')] %}
+  <a href="{{ url_for('admin_loans') }}?status={{ s }}" 
+     class="btn {% if status_filter==s %}btn-primary{% else %}btn-outline{% endif %} btn-sm">
+    {{ label }}
+  </a>
+  {% endfor %}
+</div>
+
+<!-- APPLICATIONS -->
+<div class="card" style="margin-bottom:24px">
+  <div class="card-header">
+    <h3><i class="fas fa-file-invoice-dollar" style="color:#d97706;margin-right:8px"></i>Loan Applications
+      <span class="badge badge-amber" style="margin-left:8px">{{ applications|length }}</span>
+    </h3>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>Applicant</th><th>Product</th><th>Amount</th><th>Term</th><th>Savings</th><th>Status</th><th>Applied</th><th>Action</th></tr>
+      </thead>
+      <tbody>
+      {% for app in applications %}
+      <tr>
+        <td>
+          <div style="font-size:13px;font-weight:700">{{ app.full_name }}</div>
+          <div style="font-size:11px;color:var(--muted)">{{ app.member_no }} · {{ app.phone }}</div>
+          <div style="font-size:11px;color:var(--muted)">ID: {{ app.national_id }}</div>
+        </td>
+        <td style="font-size:13px;font-weight:600">{{ app.product_name }}</td>
+        <td style="font-weight:700;color:#d97706">KES {{ "{:,.0f}".format(app.amount_requested) }}</td>
+        <td>{{ app.term_months }} mo</td>
+        <td style="font-weight:600;color:var(--green)">KES {{ "{:,.0f}".format(app.total_savings or 0) }}</td>
+        <td>
+          {% if app.status=='pending' %}<span class="badge badge-amber"><i class="fas fa-clock"></i> Pending</span>
+          {% elif app.status=='approved' %}<span class="badge badge-green"><i class="fas fa-check"></i> Approved</span>
+          {% elif app.status=='rejected' %}<span class="badge badge-red"><i class="fas fa-times"></i> Rejected</span>
+          {% endif %}
+        </td>
+        <td style="font-size:12px;color:var(--muted)">{{ app.applied_date[:10] }}</td>
+        <td>
+          {% if app.status == 'pending' %}
+          <button onclick="openReviewModal({{ app.loan_id }}, '{{ app.full_name }}', {{ app.amount_requested }}, {{ app.term_months }})"
+                  class="btn btn-primary btn-xs"><i class="fas fa-gavel"></i> Review</button>
+          {% else %}
+          <span style="font-size:12px;color:var(--muted)">{{ app.rejected_reason[:30] if app.rejected_reason else '—' }}</span>
+          {% endif %}
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="8" style="text-align:center;padding:40px;color:var(--muted)">
+        <i class="fas fa-check-circle" style="font-size:28px;color:#10b981;display:block;margin-bottom:8px"></i>
+        No {{ status_filter }} applications
+      </td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ACTIVE LOANS -->
+{% if active_loans %}
+<div class="card">
+  <div class="card-header">
+    <h3><i class="fas fa-coins" style="color:#10b981;margin-right:8px"></i>Active Loans
+      <span class="badge badge-green" style="margin-left:8px">{{ active_loans|length }}</span>
+    </h3>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>Member</th><th>Product</th><th>Principal</th><th>Outstanding</th><th>Monthly</th><th>Rate</th><th>Next Due</th><th>Progress</th></tr>
+      </thead>
+      <tbody>
+      {% for loan in active_loans %}
+      {% set pct = ((loan.amount_paid / loan.total_amount) * 100)|int if loan.total_amount > 0 else 0 %}
+      <tr>
+        <td>
+          <div style="font-size:13px;font-weight:700">{{ loan.full_name }}</div>
+          <div style="font-size:11px;color:var(--muted)">{{ loan.member_no }}</div>
+        </td>
+        <td style="font-size:13px">{{ loan.product_name or 'Loan' }}</td>
+        <td style="font-weight:600">KES {{ "{:,.0f}".format(loan.principal) }}</td>
+        <td style="font-weight:700;color:#d97706">KES {{ "{:,.0f}".format(loan.outstanding) }}</td>
+        <td>KES {{ "{:,.0f}".format(loan.monthly_payment) }}</td>
+        <td>{{ loan.interest_rate }}%</td>
+        <td style="font-size:12px;color:{% if loan.next_payment_date and loan.next_payment_date < today %}var(--red){% else %}var(--muted){% endif %}">{{ loan.next_payment_date or '—' }}</td>
+        <td style="min-width:100px">
+          <div class="progress" style="margin-bottom:3px">
+            <div class="progress-bar" style="width:{{ pct }}%;background:linear-gradient(90deg,var(--green),#34d399)"></div>
+          </div>
+          <div style="font-size:10px;color:var(--muted)">{{ pct }}% paid</div>
+        </td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+
+<!-- REVIEW MODAL -->
+<div class="modal-overlay" id="reviewModal">
+  <div class="modal" style="max-width:580px">
+    <div class="modal-header">
+      <h3>🏦 Loan Review – <span id="reviewName"></span></h3>
+      <button class="modal-close" onclick="closeModal('reviewModal')"><i class="fas fa-times"></i></button>
+    </div>
+    <div class="modal-body">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;background:#f8fafc;border-radius:10px;padding:14px;margin-bottom:18px;font-size:13px">
+        <div><span style="color:var(--muted)">Requested</span><div style="font-weight:800;font-size:16px;color:#d97706">KES <span id="reviewAmt">0</span></div></div>
+        <div><span style="color:var(--muted)">Term</span><div style="font-weight:700"><span id="reviewTerm">0</span> months</div></div>
+      </div>
+
+      <div style="display:flex;gap:12px;margin-bottom:20px">
+        <button type="button" onclick="setAction('approve')" class="btn btn-success" style="flex:1;justify-content:center" id="approveBtn"><i class="fas fa-check"></i> Approve</button>
+        <button type="button" onclick="setAction('reject')" class="btn btn-danger" style="flex:1;justify-content:center" id="rejectBtn"><i class="fas fa-times"></i> Reject</button>
+      </div>
+
+      <form method="POST" id="reviewForm">
+        <input type="hidden" name="action" id="reviewAction">
+
+        <div id="approveFields" style="display:none">
+          <div class="form-grid">
+            <div class="form-group">
+              <label class="form-label">Approved Amount (KES)</label>
+              <input type="number" name="amount_approved" id="approvedAmt" class="form-control" placeholder="Leave blank = requested amount">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Interest Rate (% p.a.)</label>
+              <input type="number" name="interest_rate" class="form-control" value="12" step="0.1">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Term (Months)</label>
+              <input type="number" name="term_months" id="approvedTerm" class="form-control">
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Admin Notes</label>
+            <textarea name="admin_notes" class="form-control" rows="2" placeholder="Internal notes..."></textarea>
+          </div>
+        </div>
+
+        <div id="rejectFields" style="display:none">
+          <div class="form-group">
+            <label class="form-label">Rejection Reason<span>*</span></label>
+            <select name="reason" class="form-control">
+              <option>Insufficient savings balance</option>
+              <option>Existing loan overdue</option>
+              <option>Exceeds maximum eligibility</option>
+              <option>Incomplete documentation</option>
+              <option>Failed credit assessment</option>
+              <option>Guarantor not available</option>
+              <option>Other (see admin notes)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Additional Details</label>
+            <textarea name="admin_notes" class="form-control" rows="2" placeholder="More details for member..."></textarea>
+          </div>
+        </div>
+
+        <div class="modal-footer" style="padding:0;border:none;margin-top:10px">
+          <button type="button" onclick="closeModal('reviewModal')" class="btn btn-outline">Cancel</button>
+          <button type="submit" id="reviewSubmitBtn" class="btn btn-primary" style="display:none">Submit Decision</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const today='{{ now.strftime("%Y-%m-%d") if now else "" }}';
+let currentAction=null;
+
+function openReviewModal(id,name,amt,term){
+  document.getElementById('reviewName').textContent=name;
+  document.getElementById('reviewAmt').textContent=amt.toLocaleString();
+  document.getElementById('reviewTerm').textContent=term;
+  document.getElementById('approvedTerm').value=term;
+  document.getElementById('approvedAmt').value=amt;
+  document.getElementById('reviewForm').action=`/admin/loan/${id}/review`;
+  document.getElementById('approveFields').style.display='none';
+  document.getElementById('rejectFields').style.display='none';
+  document.getElementById('reviewSubmitBtn').style.display='none';
+  currentAction=null;
+  openModal('reviewModal');
+}
+function setAction(action){
+  currentAction=action;
+  document.getElementById('reviewAction').value=action;
+  document.getElementById('approveFields').style.display=action==='approve'?'block':'none';
+  document.getElementById('rejectFields').style.display=action==='reject'?'block':'none';
+  document.getElementById('reviewSubmitBtn').style.display='block';
+  document.getElementById('reviewSubmitBtn').textContent=action==='approve'?'✅ Confirm Approval':'❌ Confirm Rejection';
+  document.getElementById('reviewSubmitBtn').className='btn '+(action==='approve'?'btn-success':'btn-danger');
+  document.getElementById('approveBtn').style.opacity=action==='approve'?'1':'0.4';
+  document.getElementById('rejectBtn').style.opacity=action==='reject'?'1':'0.4';
+}
+</script>
+{% endblock %}

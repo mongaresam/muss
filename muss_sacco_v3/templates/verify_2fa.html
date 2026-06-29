@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>2FA Verification – MUSS SACCO</title>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@700;800;900&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'DM Sans',sans-serif;background:linear-gradient(160deg,#040d1f 0%,#0a1628 60%,#0f2a52 100%);min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px}
+.card{background:#fff;border-radius:24px;padding:40px;max-width:420px;width:100%;box-shadow:0 24px 80px rgba(0,0,0,.4);text-align:center}
+.icon{width:72px;height:72px;background:linear-gradient(135deg,#1d4ed8,#60a5fa);border-radius:20px;display:flex;align-items:center;justify-content:center;font-size:30px;margin:0 auto 20px}
+h1{font-family:'Outfit',sans-serif;font-size:24px;font-weight:800;color:#0a1628;margin-bottom:8px}
+p{font-size:14px;color:#64748b;margin-bottom:24px;line-height:1.6}
+.otp-inputs{display:flex;gap:10px;justify-content:center;margin-bottom:24px}
+.otp-inputs input{width:50px;height:58px;border:2px solid #e5edff;border-radius:12px;text-align:center;font-size:24px;font-weight:800;font-family:'Outfit',sans-serif;color:#0a1628;outline:none;transition:.2s}
+.otp-inputs input:focus{border-color:#1d4ed8;box-shadow:0 0 0 3px rgba(29,78,216,.08)}
+.btn{width:100%;padding:14px;background:linear-gradient(135deg,#1d4ed8,#3b82f6);color:#fff;border:none;border-radius:12px;font-size:15px;font-weight:700;cursor:pointer;font-family:'DM Sans',sans-serif;transition:.3s;display:flex;align-items:center;justify-content:center;gap:10px}
+.btn:hover{transform:translateY(-1px);box-shadow:0 8px 24px rgba(29,78,216,.4)}
+.resend{margin-top:16px;font-size:13px;color:#64748b}
+.resend a{color:#1d4ed8;font-weight:700;text-decoration:none}
+.timer{font-weight:700;color:#ef4444}
+.flash-container{position:fixed;top:20px;right:20px;z-index:9999;max-width:380px}
+.flash-msg{background:#fff;border-radius:12px;padding:14px 18px;display:flex;align-items:center;gap:12px;box-shadow:0 8px 32px rgba(0,0,0,.12);border-left:4px solid;animation:sI .3s;font-size:14px;margin-bottom:10px}
+.flash-msg.danger{border-color:#ef4444}
+.flash-close{margin-left:auto;background:none;border:none;cursor:pointer;color:#94a3b8}
+@keyframes sI{from{transform:translateX(100%);opacity:0}to{transform:none;opacity:1}}
+</style>
+</head>
+<body>
+{% with messages = get_flashed_messages(with_categories=true) %}
+{% if messages %}
+<div class="flash-container">{% for cat, msg in messages %}
+<div class="flash-msg {{ cat }}"><i class="fa fa-exclamation-circle" style="color:#ef4444"></i><span>{{ msg }}</span><button class="flash-close" onclick="this.parentElement.remove()"><i class="fa fa-times"></i></button></div>
+{% endfor %}</div>{% endif %}{% endwith %}
+<div class="card">
+  <div class="icon">🔐</div>
+  <h1>Verify Your Identity</h1>
+  <p>A 6-digit code was sent to your phone and email.<br>Enter it below to complete login.</p>
+  <form method="POST" action="/2fa" onsubmit="assembleOTP()">
+    <input type="hidden" name="otp" id="otpFinal">
+    <div class="otp-inputs" id="otpInputs">
+      <input type="text" maxlength="1" class="otp-digit" autofocus>
+      <input type="text" maxlength="1" class="otp-digit">
+      <input type="text" maxlength="1" class="otp-digit">
+      <input type="text" maxlength="1" class="otp-digit">
+      <input type="text" maxlength="1" class="otp-digit">
+      <input type="text" maxlength="1" class="otp-digit">
+    </div>
+    <button type="submit" class="btn" id="verifyBtn"><i class="fa fa-shield-alt"></i> Verify Code</button>
+  </form>
+  <div class="resend">
+    Didn't receive code? 
+    <span id="timerWrap"><span class="timer" id="timer">05:00</span></span>
+    <a href="/login" id="resendLink" style="display:none">Resend Code</a>
+  </div>
+  <div style="margin-top:20px;font-size:13px;color:#94a3b8">
+    <a href="/login" style="color:#64748b;text-decoration:none"><i class="fa fa-arrow-left"></i> Back to Login</a>
+  </div>
+</div>
+<script>
+// OTP input auto-advance
+const inputs = document.querySelectorAll('.otp-digit');
+inputs.forEach((inp, i) => {
+  inp.addEventListener('input', e => {
+    if(inp.value.length === 1 && i < inputs.length - 1) inputs[i+1].focus();
+  });
+  inp.addEventListener('keydown', e => {
+    if(e.key === 'Backspace' && !inp.value && i > 0) inputs[i-1].focus();
+  });
+  inp.addEventListener('paste', e => {
+    const paste = (e.clipboardData || window.clipboardData).getData('text').replace(/\D/g,'');
+    if(paste.length === 6) {
+      inputs.forEach((inp2, j) => inp2.value = paste[j] || '');
+      inputs[5].focus();
+    }
+    e.preventDefault();
+  });
+});
+
+function assembleOTP() {
+  document.getElementById('otpFinal').value = Array.from(inputs).map(i => i.value).join('');
+}
+
+// Countdown timer
+let secs = 300;
+const timerEl = document.getElementById('timer');
+const timerWrap = document.getElementById('timerWrap');
+const resendLink = document.getElementById('resendLink');
+const countdown = setInterval(() => {
+  secs--;
+  const m = Math.floor(secs / 60).toString().padStart(2,'0');
+  const s = (secs % 60).toString().padStart(2,'0');
+  timerEl.textContent = `${m}:${s}`;
+  if(secs <= 0) {
+    clearInterval(countdown);
+    timerWrap.style.display = 'none';
+    resendLink.style.display = 'inline';
+  }
+}, 1000);
+</script>
+</body>
+</html>

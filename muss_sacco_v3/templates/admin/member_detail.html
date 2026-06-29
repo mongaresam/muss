@@ -1,0 +1,202 @@
+{% extends "base.html" %}
+{% block title %}{{ member.full_name }} – MUSS SACCO Admin{% endblock %}
+{% block page_title %}Member Detail{% endblock %}
+{% block page_sub %}{{ member.full_name }} – {{ member.member_no }}{% endblock %}
+
+{% block content %}
+<!-- Member Header -->
+<div style="background:linear-gradient(135deg,#0a1628,#1d4ed8);border-radius:20px;padding:28px 32px;color:#fff;margin-bottom:24px;display:flex;align-items:center;gap:20px;position:relative;overflow:hidden">
+  <div style="position:absolute;right:-30px;top:-30px;width:180px;height:180px;background:rgba(255,255,255,.04);border-radius:50%"></div>
+  <div style="width:72px;height:72px;border-radius:18px;background:rgba(255,255,255,.12);border:3px solid rgba(255,255,255,.2);display:flex;align-items:center;justify-content:center;font-family:'Outfit',sans-serif;font-size:28px;font-weight:900;color:#fff;flex-shrink:0">{{ member.full_name[0] }}</div>
+  <div style="flex:1">
+    <div style="font-family:'Outfit',sans-serif;font-size:22px;font-weight:800">{{ member.full_name }}</div>
+    <div style="font-size:13px;color:rgba(255,255,255,.6);margin-top:4px">{{ member.member_no }} · {{ member.national_id }} · {{ member.email }} · {{ member.phone }}</div>
+    <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
+      <span style="padding:4px 12px;border-radius:100px;font-size:11px;font-weight:700;background:{% if member.is_verified %}rgba(16,185,129,.2){% else %}rgba(245,158,11,.2){% endif %};color:{% if member.is_verified %}#34d399{% else %}#fbbf24{% endif %}">{% if member.is_verified %}✓ Verified{% else %}⏳ Pending{% endif %}</span>
+      <span style="padding:4px 12px;border-radius:100px;font-size:11px;font-weight:700;background:rgba(59,130,246,.2);color:#93c5fd">{% if member.is_active %}Active{% else %}Inactive{% endif %}</span>
+      {% if member.is_admin %}<span style="padding:4px 12px;border-radius:100px;font-size:11px;font-weight:700;background:rgba(245,158,11,.2);color:#fbbf24">Admin</span>{% endif %}
+      <span style="padding:4px 12px;border-radius:100px;font-size:11px;font-weight:700;background:rgba(255,255,255,.1);color:rgba(255,255,255,.7)">Joined {{ member.created_at[:10] }}</span>
+    </div>
+  </div>
+  <!-- Quick Actions -->
+  <div style="display:flex;flex-direction:column;gap:8px">
+    {% if not member.is_verified %}
+    <form method="POST" action="/admin/member/{{ member.member_id }}/action" style="margin:0">
+      <input type="hidden" name="action" value="verify">
+      <button type="submit" class="btn btn-success btn-sm" style="width:100%"><i class="fa fa-check"></i> Verify</button>
+    </form>
+    {% endif %}
+    <button class="btn btn-sm" style="background:rgba(255,255,255,.1);color:#fff;border:1px solid rgba(255,255,255,.2)" onclick="openModal('creditModal')"><i class="fa fa-plus"></i> Credit</button>
+    {% if member.is_active %}
+    <form method="POST" action="/admin/member/{{ member.member_id }}/action" style="margin:0" onsubmit="return confirm('Deactivate {{ member.full_name }}?')">
+      <input type="hidden" name="action" value="deactivate">
+      <button type="submit" class="btn btn-danger btn-sm" style="width:100%"><i class="fa fa-ban"></i> Deactivate</button>
+    </form>
+    {% else %}
+    <form method="POST" action="/admin/member/{{ member.member_id }}/action" style="margin:0">
+      <input type="hidden" name="action" value="activate">
+      <button type="submit" class="btn btn-warning btn-sm" style="width:100%"><i class="fa fa-check-circle"></i> Activate</button>
+    </form>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Stat Row -->
+<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:24px">
+  <div style="background:#fff;border:1px solid var(--border);border-radius:var(--radius);padding:18px;border-top:3px solid var(--green)">
+    <div style="font-size:11px;color:var(--gray);text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px">Total Savings</div>
+    <div style="font-family:'Outfit',sans-serif;font-size:22px;font-weight:800;color:var(--green)">KES {{ '{:,.0f}'.format(savings|sum(attribute='balance')) }}</div>
+    <div style="font-size:12px;color:var(--gray)">{{ savings|length }} account(s)</div>
+  </div>
+  <div style="background:#fff;border:1px solid var(--border);border-radius:var(--radius);padding:18px;border-top:3px solid var(--red)">
+    <div style="font-size:11px;color:var(--gray);text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px">Outstanding Loans</div>
+    <div style="font-family:'Outfit',sans-serif;font-size:22px;font-weight:800;color:var(--red)">KES {{ '{:,.0f}'.format(loans|sum(attribute='outstanding')) }}</div>
+    <div style="font-size:12px;color:var(--gray)">{{ loans|length }} active loan(s)</div>
+  </div>
+  <div style="background:#fff;border:1px solid var(--border);border-radius:var(--radius);padding:18px;border-top:3px solid var(--blue)">
+    <div style="font-size:11px;color:var(--gray);text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px">Transactions</div>
+    <div style="font-family:'Outfit',sans-serif;font-size:22px;font-weight:800;color:var(--blue)">{{ transactions|length }}</div>
+    <div style="font-size:12px;color:var(--gray)">Recent 20</div>
+  </div>
+  <div style="background:#fff;border:1px solid var(--border);border-radius:var(--radius);padding:18px;border-top:3px solid var(--gold)">
+    <div style="font-size:11px;color:var(--gray);text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px">Monthly Income</div>
+    <div style="font-family:'Outfit',sans-serif;font-size:22px;font-weight:800;color:var(--gold)">KES {{ '{:,.0f}'.format(member.monthly_income or 0) }}</div>
+    <div style="font-size:12px;color:var(--gray)">{{ member.occupation or 'N/A' }}</div>
+  </div>
+</div>
+
+<div style="display:grid;grid-template-columns:1.2fr 1fr;gap:24px">
+  <!-- Left Column -->
+  <div style="display:flex;flex-direction:column;gap:24px">
+
+    <!-- Personal Details -->
+    <div class="card">
+      <div class="card-title"><i class="fa fa-user"></i> Personal Details</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+        {% for label, val in [
+          ('Full Name', member.full_name),
+          ('National ID', member.national_id),
+          ('Date of Birth', member.date_of_birth or '—'),
+          ('Gender', (member.gender or '—').title()),
+          ('Phone', member.phone),
+          ('Alt Phone', member.alt_phone or '—'),
+          ('Email', member.email),
+          ('Google Email', member.google_email or '—'),
+          ('County', member.county or '—'),
+          ('Employer', member.employer or '—'),
+          ('Next of Kin', member.next_of_kin_name or '—'),
+          ('Kin Phone', member.next_of_kin_phone or '—'),
+        ] %}
+        <div style="background:var(--off);border-radius:8px;padding:10px">
+          <div style="font-size:10px;color:var(--gray);text-transform:uppercase;letter-spacing:.5px;margin-bottom:3px">{{ label }}</div>
+          <div style="font-size:13px;font-weight:600;color:var(--navy)">{{ val }}</div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <!-- Recent Transactions -->
+    <div class="card" style="padding:0;overflow:hidden">
+      <div style="padding:16px 20px;border-bottom:1px solid var(--border)">
+        <div class="card-title" style="margin-bottom:0"><i class="fa fa-exchange-alt"></i> Recent Transactions</div>
+      </div>
+      <div class="table-wrap">
+        <table style="font-size:13px">
+          <thead><tr><th>Ref</th><th>Type</th><th>Amount</th><th>Date</th></tr></thead>
+          <tbody>
+            {% for t in transactions %}
+            <tr>
+              <td style="font-family:monospace;font-size:11px">{{ t.txn_ref }}</td>
+              <td><span class="badge {% if t.transaction_type=='deposit' %}badge-success{% else %}badge-danger{% endif %}">{{ t.transaction_type.title() }}</span></td>
+              <td style="font-family:'Outfit',sans-serif;font-weight:700;color:{% if t.transaction_type=='deposit' %}var(--green){% else %}var(--red){% endif %}">
+                KES {{ '{:,.0f}'.format(t.amount) }}
+              </td>
+              <td style="font-size:11px;color:var(--gray)">{{ t.created_at[:10] }}</td>
+            </tr>
+            {% else %}
+            <tr><td colspan="4" style="text-align:center;color:var(--gray);padding:20px">No transactions</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Right Column -->
+  <div style="display:flex;flex-direction:column;gap:24px">
+
+    <!-- Savings Accounts -->
+    <div class="card">
+      <div class="card-title"><i class="fa fa-piggy-bank" style="color:var(--green)"></i> Savings Accounts</div>
+      {% for acct in savings %}
+      <div style="background:var(--off);border-radius:12px;padding:14px;margin-bottom:10px">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div>
+            <div style="font-weight:700;font-size:14px;color:var(--navy)">{{ acct.account_type.replace('_',' ').title() }}</div>
+            <div style="font-size:11px;color:var(--gray)">{{ acct.account_no }} · {{ acct.interest_rate }}% p.a.</div>
+          </div>
+          <div style="font-family:'Outfit',sans-serif;font-size:20px;font-weight:800;color:var(--green)">KES {{ '{:,.0f}'.format(acct.balance) }}</div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+
+    <!-- Loan Applications -->
+    <div class="card">
+      <div class="card-title"><i class="fa fa-file-alt" style="color:var(--blue)"></i> Loan Applications</div>
+      {% for app in applications %}
+      <div style="background:var(--off);border-radius:10px;padding:12px;margin-bottom:8px">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start">
+          <div>
+            <div style="font-size:13px;font-weight:700;color:var(--navy)">{{ app.product_name }}</div>
+            <div style="font-size:11px;color:var(--gray)">{{ app.application_no }} · {{ app.applied_date[:10] }}</div>
+          </div>
+          <div style="text-align:right">
+            <div style="font-family:'Outfit',sans-serif;font-weight:700;font-size:15px;color:var(--blue)">KES {{ '{:,.0f}'.format(app.amount_requested) }}</div>
+            <span class="badge {% if app.status=='approved' %}badge-success{% elif app.status=='rejected' %}badge-danger{% else %}badge-warning{% endif %}" style="margin-top:3px">{{ app.status.title() }}</span>
+          </div>
+        </div>
+      </div>
+      {% else %}
+      <div style="text-align:center;color:var(--gray);font-size:13px;padding:16px">No applications</div>
+      {% endfor %}
+    </div>
+
+    <!-- Beneficiaries -->
+    {% if beneficiaries %}
+    <div class="card">
+      <div class="card-title"><i class="fa fa-users" style="color:var(--purple)"></i> Beneficiaries</div>
+      {% for b in beneficiaries %}
+      <div style="display:flex;align-items:center;gap:12px;padding:10px;background:var(--off);border-radius:10px;margin-bottom:8px">
+        <div style="width:32px;height:32px;border-radius:8px;background:linear-gradient(135deg,#7c3aed,#a855f7);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:13px;flex-shrink:0">{{ b.full_name[0] }}</div>
+        <div style="flex:1">
+          <div style="font-size:13px;font-weight:600;color:var(--navy)">{{ b.full_name }}</div>
+          <div style="font-size:11px;color:var(--gray)">{{ b.relationship }}{% if b.phone %} · {{ b.phone }}{% endif %}</div>
+        </div>
+        <span style="font-family:'Outfit',sans-serif;font-weight:800;color:var(--blue);font-size:16px">{{ b.percentage }}%</span>
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Credit Modal -->
+<div class="modal-backdrop" id="creditModal">
+  <div class="modal" style="max-width:420px">
+    <div class="modal-header">
+      <div class="modal-title">💰 Credit Account</div>
+      <button class="modal-close" onclick="closeModal('creditModal')"><i class="fa fa-times"></i></button>
+    </div>
+    <form method="POST" action="/admin/member/{{ member.member_id }}/action">
+      <input type="hidden" name="action" value="deposit">
+      <div class="form-group"><label class="form-label">Amount (KES) *</label><div class="input-group"><span class="input-group-text">KES</span><input type="number" name="amount" class="form-control" min="1" required></div></div>
+      <div class="form-group"><label class="form-label">Description</label><input type="text" name="description" class="form-control" value="Admin credit"></div>
+      <div style="display:flex;gap:12px">
+        <button type="submit" class="btn btn-success" style="flex:1;justify-content:center"><i class="fa fa-check"></i> Credit Account</button>
+        <button type="button" class="btn btn-secondary" onclick="closeModal('creditModal')">Cancel</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

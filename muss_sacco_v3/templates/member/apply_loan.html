@@ -1,0 +1,291 @@
+{% extends "base.html" %}
+{% block title %}Apply for Loan – MUSS SACCO{% endblock %}
+{% block page_title %}Apply for a Loan{% endblock %}
+{% block page_sub %}Quick online application – decision within 24 hours{% endblock %}
+
+{% block extra_head %}
+<style>
+.elig-bar-top{background:linear-gradient(135deg,{% if eligibility.qualifies %}#ecfdf5,#f0fdf4{% else %}#fffbeb,#fef3c7{% endif %});border:1px solid {% if eligibility.qualifies %}#a7f3d0{% else %}#fde68a{% endif %};border-radius:16px;padding:20px 24px;margin-bottom:24px;display:flex;align-items:center;gap:16px}
+.product-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;margin-bottom:24px}
+.product-card{border:2px solid var(--border);border-radius:16px;padding:20px;cursor:pointer;transition:.3s;position:relative}
+.product-card:hover{border-color:var(--blue-l);background:#f8faff;transform:translateY(-2px)}
+.product-card.selected{border-color:var(--blue);background:#eff6ff}
+.product-card.selected::after{content:'✓ Selected';position:absolute;top:12px;right:12px;background:var(--blue);color:#fff;font-size:10px;font-weight:700;padding:3px 10px;border-radius:100px}
+.product-rate{font-family:'Outfit',sans-serif;font-size:32px;font-weight:900;color:var(--navy);line-height:1}
+.product-rate small{font-size:15px;font-weight:500;color:var(--gray)}
+.product-name{font-weight:700;font-size:16px;color:var(--navy);margin:8px 0 4px}
+.product-desc{font-size:13px;color:var(--gray);line-height:1.5;margin-bottom:12px}
+.product-range{display:flex;gap:8px;flex-wrap:wrap}
+.product-range-item{background:var(--off);border-radius:6px;padding:5px 10px;font-size:11px;font-weight:600;color:#475569}
+.calc-live{background:linear-gradient(135deg,#0a1628,#1d4ed8);border-radius:16px;padding:20px;color:#fff;margin-top:20px}
+.cl-label{font-size:11px;color:rgba(255,255,255,.5);text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px}
+.cl-val{font-family:'Outfit',sans-serif;font-size:28px;font-weight:900}
+.cl-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-top:16px}
+.cl-item{background:rgba(255,255,255,.08);border-radius:10px;padding:12px}
+.cl-item-label{font-size:10px;color:rgba(255,255,255,.45);margin-bottom:4px;text-transform:uppercase}
+.cl-item-val{font-family:'Outfit',sans-serif;font-size:16px;font-weight:700}
+</style>
+{% endblock %}
+
+{% block content %}
+
+<!-- Eligibility Banner -->
+<div class="elig-bar-top">
+  <span style="font-size:32px">{% if eligibility.qualifies %}✅{% else %}⚠️{% endif %}</span>
+  <div style="flex:1">
+    <div style="font-weight:700;font-size:16px;color:{% if eligibility.qualifies %}#065f46{% else %}#92400e{% endif %}">
+      {% if eligibility.qualifies %}
+        You are eligible for up to <strong>KES {{ '{:,.0f}'.format(eligibility.available) }}</strong>
+      {% else %}
+        You need KES {{ '{:,.0f}'.format(eligibility.min_savings_required - eligibility.total_savings) }} more in savings to qualify
+      {% endif %}
+    </div>
+    <div style="font-size:13px;color:{% if eligibility.qualifies %}#059669{% else %}#d97706{% endif %};margin-top:4px">
+      Savings: <strong>KES {{ '{:,.0f}'.format(eligibility.total_savings) }}</strong> &nbsp;·&nbsp;
+      Max eligible: <strong>KES {{ '{:,.0f}'.format(eligibility.max_eligible) }}</strong> &nbsp;·&nbsp;
+      Outstanding: <strong>KES {{ '{:,.0f}'.format(eligibility.outstanding_loans) }}</strong>
+    </div>
+  </div>
+  {% if not eligibility.qualifies %}
+  <a href="/savings" class="btn btn-warning btn-sm"><i class="fa fa-piggy-bank"></i> Deposit Now</a>
+  {% endif %}
+</div>
+
+{% if not eligibility.qualifies %}
+<div class="alert alert-warning"><i class="fa fa-exclamation-triangle"></i><span>Your savings balance is below the minimum required. <a href="/savings">Deposit now</a> to unlock loan access.</span></div>
+{% endif %}
+
+<!-- Step 1: Choose Product -->
+<div class="card" style="margin-bottom:20px">
+  <div class="card-title"><span style="background:#eff6ff;padding:8px;border-radius:10px">1️⃣</span> Choose Loan Product</div>
+  <div class="product-grid">
+    {% for p in products %}
+    <div class="product-card {% if loop.index == 1 %}selected{% endif %}" onclick="selectProduct({{ p.product_id }},{{ p.interest_rate }},{{ p.min_amount }},{{ p.max_amount }},{{ p.min_term }},{{ p.max_term }},{{ p.processing_fee }},'{{ p.name }}')" id="pc-{{ p.product_id }}">
+      <div class="product-rate">{{ p.interest_rate|int }}<small>% p.a.</small></div>
+      <div class="product-name">{{ p.name }}</div>
+      <div class="product-desc">{{ p.description }}</div>
+      <div class="product-range">
+        <div class="product-range-item">KES {{ '{:,.0f}'.format(p.min_amount) }} – {{ '{:,.0f}'.format(p.max_amount) }}</div>
+        <div class="product-range-item">{{ p.min_term }}–{{ p.max_term }} months</div>
+        {% if p.requires_guarantor %}<div class="product-range-item" style="background:#fef3c7;color:#92400e">{{ p.min_guarantors }} Guarantor(s)</div>{% endif %}
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+
+<!-- Step 2: Loan Form -->
+<div class="card">
+  <div class="card-title"><span style="background:#ecfdf5;padding:8px;border-radius:10px">2️⃣</span> Loan Details & Application</div>
+
+  <form method="POST" action="/apply-loan" onsubmit="return confirmLoanApp()">
+    <div class="form-row">
+      <div>
+        <input type="hidden" name="product_id" id="selectedProductId" value="{{ products[0].product_id if products else '' }}">
+        <div class="form-group">
+          <label class="form-label">Loan Amount (KES) <span class="req">*</span></label>
+          <div class="input-group">
+            <span class="input-group-text">KES</span>
+            <input type="number" name="amount" id="loanAmount" class="form-control" placeholder="Enter amount" min="1000" max="{{ eligibility.available|int }}" step="500" required oninput="updateLiveCalc()" {% if not eligibility.qualifies %}disabled{% endif %}>
+          </div>
+          <div class="form-hint" id="amtHint"></div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Repayment Period <span class="req">*</span></label>
+          <div style="display:flex;gap:12px;flex-wrap:wrap">
+            {% for m in [3,6,12,18,24,36,48,60] %}
+            <label style="display:flex;align-items:center;gap:8px;cursor:pointer;padding:10px 16px;border:1.5px solid var(--border);border-radius:10px;transition:.2s;font-size:13px;font-weight:600;color:var(--gray)" id="term-{{ m }}">
+              <input type="radio" name="term_months" value="{{ m }}" style="display:none" onchange="updateLiveCalc();selectTerm({{ m }})"> {{ m }} mo.
+            </label>
+            {% endfor %}
+          </div>
+          <div class="form-hint"><i class="fa fa-info-circle"></i> Select a repayment period for your loan</div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Loan Purpose <span class="req">*</span></label>
+          <select name="purpose" class="form-control" required {% if not eligibility.qualifies %}disabled{% endif %}>
+            <option value="">Select purpose...</option>
+            <option>Education / School Fees</option>
+            <option>Medical Expenses</option>
+            <option>Business Capital</option>
+            <option>Land / Property Purchase</option>
+            <option>Asset Purchase (Vehicle / Equipment)</option>
+            <option>Home Renovation</option>
+            <option>Emergency</option>
+            <option>Investment</option>
+            <option>Salary Advance</option>
+            <option>Other</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Collateral / Security (Optional)</label>
+          <input type="text" name="collateral" class="form-control" placeholder="e.g. Title Deed, Logbook, Savings..." {% if not eligibility.qualifies %}disabled{% endif %}>
+        </div>
+
+        <div style="background:#fffbeb;border:1px solid #fde68a;border-radius:12px;padding:14px 16px;margin-bottom:20px">
+          <div style="font-size:13px;font-weight:700;color:#92400e;margin-bottom:8px"><i class="fa fa-exclamation-triangle"></i> By submitting this application:</div>
+          <ul style="font-size:12px;color:#b45309;list-style:none;display:flex;flex-direction:column;gap:5px">
+            <li><i class="fa fa-check" style="color:#d97706"></i> I confirm all information is accurate and truthful</li>
+            <li><i class="fa fa-check" style="color:#d97706"></i> I agree to the MUSS SACCO loan terms & conditions</li>
+            <li><i class="fa fa-check" style="color:#d97706"></i> I consent to credit checks and data sharing with guarantors</li>
+            <li><i class="fa fa-check" style="color:#d97706"></i> I understand late repayment incurs penalty charges</li>
+          </ul>
+        </div>
+
+        {% if eligibility.qualifies %}
+        <button type="submit" class="btn btn-primary" style="width:100%;justify-content:center;padding:15px;font-size:15px">
+          <i class="fa fa-paper-plane"></i> Submit Loan Application
+        </button>
+        {% else %}
+        <button type="button" class="btn btn-secondary" style="width:100%;justify-content:center;cursor:not-allowed;opacity:.6" disabled>
+          <i class="fa fa-lock"></i> Insufficient Savings – Deposit First
+        </button>
+        {% endif %}
+      </div>
+
+      <!-- Live Calculator -->
+      <div>
+        <div style="background:var(--off);border:1px solid var(--border);border-radius:16px;padding:20px;position:sticky;top:90px">
+          <div style="font-size:13px;font-weight:700;color:var(--navy);margin-bottom:16px;display:flex;align-items:center;gap:8px">
+            <i class="fa fa-calculator" style="color:var(--blue)"></i> Live Calculation
+          </div>
+          <div class="calc-live" id="calcLive">
+            <div class="cl-label">Monthly Payment (EMI)</div>
+            <div class="cl-val" id="liveEMI">KES —</div>
+            <div class="cl-grid">
+              <div class="cl-item"><div class="cl-item-label">Total Payable</div><div class="cl-item-val" id="liveTotal">—</div></div>
+              <div class="cl-item"><div class="cl-item-label">Interest</div><div class="cl-item-val" id="liveInterest">—</div></div>
+              <div class="cl-item"><div class="cl-item-label">Processing Fee</div><div class="cl-item-val" id="liveFee">—</div></div>
+            </div>
+          </div>
+
+          <div style="margin-top:16px;display:flex;flex-direction:column;gap:10px">
+            <div style="display:flex;justify-content:space-between;font-size:13px;padding:10px;background:#fff;border-radius:10px">
+              <span style="color:var(--gray)">Loan Product</span>
+              <span style="font-weight:700;color:var(--navy)" id="displayProduct">—</span>
+            </div>
+            <div style="display:flex;justify-content:space-between;font-size:13px;padding:10px;background:#fff;border-radius:10px">
+              <span style="color:var(--gray)">Interest Rate</span>
+              <span style="font-weight:700;color:var(--navy)" id="displayRate">—</span>
+            </div>
+            <div style="display:flex;justify-content:space-between;font-size:13px;padding:10px;background:#fff;border-radius:10px">
+              <span style="color:var(--gray)">Disbursement</span>
+              <span style="font-weight:700;color:var(--green)" id="displayDisburse">—</span>
+            </div>
+          </div>
+
+          <!-- Eligibility check -->
+          <div style="margin-top:16px;background:{% if eligibility.qualifies %}#ecfdf5{% else %}#fef2f2{% endif %};border-radius:10px;padding:12px;text-align:center">
+            <div style="font-size:13px;font-weight:700;color:{% if eligibility.qualifies %}#059669{% else %}#dc2626{% endif %}">
+              {% if eligibility.qualifies %}✅ You qualify!{% else %}❌ Save more to qualify{% endif %}
+            </div>
+            <div style="font-size:12px;color:var(--gray);margin-top:4px">Max available: KES {{ '{:,.0f}'.format(eligibility.available) }}</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </form>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let selectedRate = {{ products[0].interest_rate if products else 12 }};
+let selectedFeeRate = {{ products[0].processing_fee if products else 1 }};
+let selectedProductName = '{{ products[0].name if products else "Loan" }}';
+let selectedMin = {{ products[0].min_amount if products else 1000 }};
+let selectedMax = {{ products[0].max_amount if products else 200000 }};
+
+// Select product
+function selectProduct(id, rate, min, max, minT, maxT, fee, name) {
+  document.querySelectorAll('.product-card').forEach(c => c.classList.remove('selected'));
+  document.getElementById(`pc-${id}`).classList.add('selected');
+  document.getElementById('selectedProductId').value = id;
+  selectedRate = rate;
+  selectedFeeRate = fee;
+  selectedProductName = name;
+  selectedMin = min;
+  selectedMax = max;
+  const amtInput = document.getElementById('loanAmount');
+  amtInput.min = min;
+  amtInput.max = Math.min(max, {{ eligibility.available|int }});
+  document.getElementById('displayProduct').textContent = name;
+  document.getElementById('displayRate').textContent = rate + '% p.a.';
+  updateLiveCalc();
+}
+
+// Select term
+function selectTerm(m) {
+  document.querySelectorAll('[id^="term-"]').forEach(el => {
+    el.style.borderColor = 'var(--border)';
+    el.style.color = 'var(--gray)';
+    el.style.background = '#fff';
+  });
+  const el = document.getElementById(`term-${m}`);
+  if(el) {
+    el.style.borderColor = 'var(--blue)';
+    el.style.color = 'var(--blue)';
+    el.style.background = '#eff6ff';
+  }
+}
+
+// Live calculation
+async function updateLiveCalc() {
+  const amount = parseFloat(document.getElementById('loanAmount').value) || 0;
+  const termEl = document.querySelector('[name=term_months]:checked');
+  const term = termEl ? parseInt(termEl.value) : 0;
+  const hint = document.getElementById('amtHint');
+
+  if(amount < 1000) { hint.textContent = ''; return; }
+  if(amount > {{ eligibility.available|int }}) {
+    hint.innerHTML = '<i class="fa fa-exclamation-circle" style="color:#dc2626"></i> <span style="color:#dc2626">Exceeds your eligible limit of KES {{ "{:,.0f}".format(eligibility.available) }}</span>';
+    return;
+  }
+  hint.innerHTML = '<i class="fa fa-check-circle" style="color:#059669"></i> <span style="color:#059669">Amount within eligible limit</span>';
+
+  if(!term) return;
+
+  try {
+    const r = await fetch('/api/loan/calculate', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({ amount, months: term, rate: selectedRate, processing_fee_pct: selectedFeeRate })
+    });
+    const d = await r.json();
+    if(d.emi) {
+      document.getElementById('liveEMI').textContent = 'KES ' + d.emi.toLocaleString('en-KE', {minimumFractionDigits:2});
+      document.getElementById('liveTotal').textContent = 'KES ' + d.total.toLocaleString('en-KE', {minimumFractionDigits:0});
+      document.getElementById('liveInterest').textContent = 'KES ' + d.total_interest.toLocaleString('en-KE', {minimumFractionDigits:0});
+      document.getElementById('liveFee').textContent = 'KES ' + d.processing_fee.toLocaleString('en-KE', {minimumFractionDigits:0});
+      document.getElementById('displayDisburse').textContent = 'KES ' + d.disbursement.toLocaleString('en-KE', {minimumFractionDigits:0});
+    }
+  } catch(e) {}
+}
+
+function confirmLoanApp() {
+  const amount = document.getElementById('loanAmount').value;
+  const termEl = document.querySelector('[name=term_months]:checked');
+  if(!amount || !termEl) { alert('Please fill in amount and select a repayment term.'); return false; }
+  return confirm(`Submit loan application for KES ${parseFloat(amount).toLocaleString()} over ${termEl.value} months?`);
+}
+
+// Init first product
+selectProduct(
+  {{ products[0].product_id if products else 0 }},
+  {{ products[0].interest_rate if products else 12 }},
+  {{ products[0].min_amount if products else 1000 }},
+  {{ products[0].max_amount if products else 200000 }},
+  {{ products[0].min_term if products else 1 }},
+  {{ products[0].max_term if products else 36 }},
+  {{ products[0].processing_fee if products else 1 }},
+  '{{ products[0].name if products else "Loan" }}'
+);
+
+// Select first term radio by default
+const firstTerm = document.querySelector('[name=term_months]');
+if(firstTerm) { firstTerm.checked = true; selectTerm(parseInt(firstTerm.value)); }
+</script>
+{% endblock %}

@@ -1,0 +1,535 @@
+{% extends "base.html" %}
+{% block title %}My Loans – MUSS SACCO{% endblock %}
+{% block page_title %}Loans{% endblock %}
+{% block page_sub %}Manage applications, repayments & history{% endblock %}
+
+{% block extra_head %}
+<style>
+.loan-tabs{display:flex;gap:4px;background:var(--off);padding:4px;border-radius:12px;margin-bottom:24px}
+.loan-tab{padding:10px 22px;border-radius:9px;font-size:13px;font-weight:600;color:var(--gray);cursor:pointer;border:none;background:none;transition:.2s;display:flex;align-items:center;gap:8px}
+.loan-tab.active{background:#fff;color:var(--blue);box-shadow:0 2px 8px rgba(29,78,216,.1)}
+.loan-tab .tab-badge{background:var(--red);color:#fff;font-size:10px;padding:2px 6px;border-radius:10px;min-width:18px;text-align:center}
+
+.loan-card-big{background:#fff;border:1px solid var(--border);border-radius:20px;padding:24px;margin-bottom:20px;transition:.3s}
+.loan-card-big:hover{border-color:#bfdbfe;box-shadow:var(--shadow-md)}
+.lc-header{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:16px}
+.lc-name{font-family:'Outfit',sans-serif;font-size:18px;font-weight:800;color:var(--navy)}
+.lc-ref{font-size:12px;color:var(--gray);margin-top:3px;font-family:monospace}
+.lc-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin:16px 0}
+.lc-item{background:var(--off);border-radius:10px;padding:14px}
+.lc-item-label{font-size:11px;color:var(--gray);text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px}
+.lc-item-val{font-family:'Outfit',sans-serif;font-size:17px;font-weight:800;color:var(--navy)}
+.lc-item-val.red{color:var(--red)}
+.lc-item-val.green{color:var(--green)}
+.lc-progress-row{display:flex;justify-content:space-between;font-size:12px;color:var(--gray);margin-bottom:6px}
+.lc-actions{display:flex;gap:10px;margin-top:16px;flex-wrap:wrap}
+
+/* Calculator */
+.calc-panel{background:#fff;border:1px solid var(--border);border-radius:20px;padding:28px}
+.calc-title{font-family:'Outfit',sans-serif;font-size:18px;font-weight:800;color:var(--navy);margin-bottom:20px;display:flex;align-items:center;gap:10px}
+.calc-grid{display:grid;grid-template-columns:1.2fr 1fr;gap:28px}
+.range-input{width:100%;margin-top:8px}
+input[type=range]{width:100%;accent-color:var(--blue);height:6px;border-radius:100px}
+.range-labels{display:flex;justify-content:space-between;font-size:11px;color:var(--gray);margin-top:4px}
+.calc-result{background:linear-gradient(135deg,#0a1628,#1d4ed8);border-radius:16px;padding:24px;color:#fff}
+.cr-label{font-size:12px;color:rgba(255,255,255,.5);text-transform:uppercase;letter-spacing:.5px}
+.cr-val{font-family:'Outfit',sans-serif;font-size:30px;font-weight:900;color:#fff;margin:4px 0 16px}
+.cr-breakdown{display:flex;flex-direction:column;gap:10px}
+.cr-row{display:flex;justify-content:space-between;font-size:13px;border-bottom:1px solid rgba(255,255,255,.08);padding-bottom:10px}
+.cr-row:last-child{border-bottom:none;padding-bottom:0}
+.cr-row span:first-child{color:rgba(255,255,255,.55)}
+.cr-row span:last-child{font-weight:700}
+
+/* Schedule */
+.schedule-table{max-height:280px;overflow-y:auto;border-radius:10px;border:1px solid var(--border)}
+.schedule-table::-webkit-scrollbar{width:5px}
+.schedule-table::-webkit-scrollbar-thumb{background:#bfdbfe;border-radius:5px}
+
+/* Repayment Confirmation */
+.repay-confirm{background:linear-gradient(135deg,#ecfdf5,#f0fdf4);border:1px solid #a7f3d0;border-radius:12px;padding:16px;margin-bottom:16px;display:none}
+.repay-confirm.show{display:block}
+
+/* Application History */
+.app-row{display:flex;align-items:center;gap:16px;padding:14px;background:var(--off);border-radius:12px;margin-bottom:10px;border:1px solid transparent;transition:.2s}
+.app-row:hover{border-color:var(--border);background:#fff}
+
+@media(max-width:900px){.calc-grid{grid-template-columns:1fr}.lc-grid{grid-template-columns:1fr 1fr}}
+@media(max-width:600px){.lc-grid{grid-template-columns:1fr 1fr}}
+</style>
+{% endblock %}
+
+{% block content %}
+
+<!-- Tabs -->
+<div class="loan-tabs">
+  <button class="loan-tab active" onclick="showTab('active',this)" id="tab-active">
+    <i class="fa fa-hand-holding-usd"></i> Active Loans
+    {% if active_loans %}<span class="tab-badge">{{ active_loans|length }}</span>{% endif %}
+  </button>
+  <button class="loan-tab" onclick="showTab('calculator',this)" id="tab-calc">
+    <i class="fa fa-calculator"></i> Loan Calculator
+  </button>
+  <button class="loan-tab" onclick="showTab('history',this)" id="tab-hist">
+    <i class="fa fa-history"></i> Applications
+  </button>
+  <button class="loan-tab" onclick="showTab('repayments',this)" id="tab-rep">
+    <i class="fa fa-receipt"></i> Repayment History
+  </button>
+</div>
+
+<!-- ACTIVE LOANS TAB -->
+<div id="content-active">
+  {% if active_loans %}
+  {% for loan in active_loans %}
+  {% set progress_pct = ((loan.amount_paid / loan.total_amount) * 100)|round|int if loan.total_amount > 0 else 0 %}
+  <div class="loan-card-big">
+    <div class="lc-header">
+      <div>
+        <div class="lc-name">{{ loan.product_name }}</div>
+        <div class="lc-ref">{{ loan.application_no }} &nbsp;·&nbsp; {{ loan.purpose or 'Personal' }}</div>
+      </div>
+      <span class="badge badge-success"><i class="fa fa-circle" style="font-size:8px"></i> Active</span>
+    </div>
+
+    <div class="lc-grid">
+      <div class="lc-item">
+        <div class="lc-item-label">Principal</div>
+        <div class="lc-item-val">KES {{ '{:,.0f}'.format(loan.principal) }}</div>
+      </div>
+      <div class="lc-item">
+        <div class="lc-item-label">Outstanding</div>
+        <div class="lc-item-val red">KES {{ '{:,.0f}'.format(loan.outstanding) }}</div>
+      </div>
+      <div class="lc-item">
+        <div class="lc-item-label">Monthly Payment</div>
+        <div class="lc-item-val">KES {{ '{:,.0f}'.format(loan.monthly_payment) }}</div>
+      </div>
+      <div class="lc-item">
+        <div class="lc-item-label">Next Due</div>
+        <div class="lc-item-val" style="font-size:14px">{{ loan.next_payment_date or 'N/A' }}</div>
+      </div>
+    </div>
+
+    <div class="lc-progress-row">
+      <span>Repaid: KES {{ '{:,.0f}'.format(loan.amount_paid) }} ({{ progress_pct }}%)</span>
+      <span>Total: KES {{ '{:,.0f}'.format(loan.total_amount) }}</span>
+    </div>
+    <div class="progress"><div class="progress-bar" style="width:{{ progress_pct }}%"></div></div>
+
+    <div style="display:flex;gap:16px;margin-top:12px;font-size:12px;color:var(--gray)">
+      <span><i class="fa fa-calendar"></i> Start: {{ loan.start_date }}</span>
+      <span><i class="fa fa-calendar-alt"></i> End: {{ loan.end_date }}</span>
+      <span><i class="fa fa-percentage"></i> Rate: {{ loan.interest_rate }}% p.a.</span>
+      <span><i class="fa fa-clock"></i> {{ loan.term_months }} months</span>
+    </div>
+
+    <div class="lc-actions">
+      <button class="btn btn-success" onclick="openRepayModal({{ loan.loan_id }},'{{ loan.application_no }}',{{ loan.outstanding }},{{ loan.monthly_payment }})">
+        <i class="fa fa-credit-card"></i> Make Repayment
+      </button>
+      <button class="btn btn-secondary" onclick="openScheduleModal({{ loan.loan_id }},{{ loan.principal }},{{ loan.interest_rate }},{{ loan.term_months }})">
+        <i class="fa fa-calendar-alt"></i> Repayment Schedule
+      </button>
+    </div>
+  </div>
+  {% endfor %}
+  {% else %}
+  <div class="card">
+    <div class="empty-state">
+      <div class="empty-icon">🎉</div>
+      <div class="empty-title">No active loans</div>
+      <div class="empty-sub">You have no outstanding loans. <a href="/apply-loan" style="color:var(--blue)">Apply for one!</a></div>
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- Apply CTA -->
+  <div style="text-align:center;padding:20px">
+    <a href="/apply-loan" class="btn btn-primary" style="display:inline-flex">
+      <i class="fa fa-plus-circle"></i> Apply for New Loan
+    </a>
+    &nbsp;
+    <button class="btn btn-secondary" onclick="showTab('calculator',document.getElementById('tab-calc'))">
+      <i class="fa fa-calculator"></i> Loan Calculator
+    </button>
+  </div>
+</div>
+
+<!-- CALCULATOR TAB -->
+<div id="content-calculator" style="display:none">
+  <div class="calc-panel">
+    <div class="calc-title"><i class="fa fa-calculator" style="color:var(--blue)"></i> Loan Eligibility & EMI Calculator</div>
+
+    <!-- Eligibility Banner -->
+    <div style="background:linear-gradient(135deg,{% if eligibility.qualifies %}#ecfdf5{% else %}#fffbeb{% endif %},{% if eligibility.qualifies %}#f0fdf4{% else %}#fef3c7{% endif %});border:1px solid {% if eligibility.qualifies %}#a7f3d0{% else %}#fde68a{% endif %};border-radius:14px;padding:16px 20px;margin-bottom:24px">
+      <div style="display:flex;align-items:center;gap:12px">
+        <span style="font-size:24px">{% if eligibility.qualifies %}✅{% else %}⚠️{% endif %}</span>
+        <div>
+          <div style="font-weight:700;color:{% if eligibility.qualifies %}#065f46{% else %}#92400e{% endif %}">
+            {% if eligibility.qualifies %}You qualify for up to KES {{ '{:,.0f}'.format(eligibility.available) }}{% else %}Save KES {{ '{:,.0f}'.format(eligibility.min_savings_required - eligibility.total_savings) }} more to qualify{% endif %}
+          </div>
+          <div style="font-size:12px;color:{% if eligibility.qualifies %}#059669{% else %}#d97706{% endif %}">
+            Savings: KES {{ '{:,.0f}'.format(eligibility.total_savings) }} &nbsp;·&nbsp; 
+            Max Eligible: KES {{ '{:,.0f}'.format(eligibility.max_eligible) }} &nbsp;·&nbsp;
+            Outstanding: KES {{ '{:,.0f}'.format(eligibility.outstanding_loans) }}
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="calc-grid">
+      <!-- Inputs -->
+      <div>
+        <div class="form-group">
+          <label class="form-label">Loan Amount: <strong id="amtDisplay">KES 0</strong></label>
+          <input type="range" id="calcAmount" min="1000" max="{{ [eligibility.available, 2000000]|min|int }}" step="1000" value="50000" oninput="calcLoan()">
+          <div class="range-labels"><span>KES 1,000</span><span>KES {{ '{:,.0f}'.format([eligibility.available, 2000000]|min) }}</span></div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Repayment Term: <strong id="termDisplay">12 months</strong></label>
+          <input type="range" id="calcTerm" min="1" max="60" step="1" value="12" oninput="calcLoan()">
+          <div class="range-labels"><span>1 month</span><span>60 months</span></div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Interest Rate: <strong id="rateDisplay">12% p.a.</strong></label>
+          <input type="range" id="calcRate" min="8" max="18" step="0.5" value="12" oninput="calcLoan()">
+          <div class="range-labels"><span>8%</span><span>18%</span></div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Loan Product</label>
+          <select class="form-control" id="calcProduct" onchange="setProductRate()">
+            {% for p in products %}
+            <option value="{{ p.interest_rate }}|{{ p.min_term }}|{{ p.max_term }}|{{ p.processing_fee }}">
+              {{ p.name }} ({{ p.interest_rate }}% p.a., KES {{ '{:,.0f}'.format(p.min_amount) }}–{{ '{:,.0f}'.format(p.max_amount) }})
+            </option>
+            {% endfor %}
+          </select>
+        </div>
+        <a href="/apply-loan" class="btn btn-primary" style="width:100%;justify-content:center">
+          <i class="fa fa-paper-plane"></i> Apply With These Terms
+        </a>
+      </div>
+
+      <!-- Results -->
+      <div>
+        <div class="calc-result">
+          <div class="cr-label">Monthly Payment (EMI)</div>
+          <div class="cr-val" id="emiResult">KES 0</div>
+          <div class="cr-breakdown">
+            <div class="cr-row"><span>Principal</span><span id="rPrincipal">KES 0</span></div>
+            <div class="cr-row"><span>Total Interest</span><span id="rInterest">KES 0</span></div>
+            <div class="cr-row"><span>Processing Fee</span><span id="rFee">KES 0</span></div>
+            <div class="cr-row"><span>Total Payable</span><span id="rTotal">KES 0</span></div>
+            <div class="cr-row"><span>Disbursement</span><span id="rDisburse">KES 0</span></div>
+          </div>
+        </div>
+
+        <!-- Amortization Schedule Preview -->
+        <div style="margin-top:16px">
+          <div style="font-size:13px;font-weight:700;color:var(--navy);margin-bottom:10px">📋 Repayment Schedule Preview</div>
+          <div class="schedule-table">
+            <table style="font-size:12px">
+              <thead>
+                <tr>
+                  <th>Mo.</th><th>Payment</th><th>Principal</th><th>Interest</th><th>Balance</th>
+                </tr>
+              </thead>
+              <tbody id="scheduleBody">
+                <tr><td colspan="5" style="text-align:center;color:var(--gray);padding:20px">Adjust sliders to generate schedule</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- HISTORY TAB -->
+<div id="content-history" style="display:none">
+  <div class="card">
+    <div class="card-title"><i class="fa fa-file-alt"></i> Loan Application History</div>
+    {% if loan_history %}
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Application No.</th><th>Product</th><th>Amount</th><th>Term</th><th>Applied</th><th>Status</th><th>Notes</th></tr>
+        </thead>
+        <tbody>
+          {% for app in loan_history %}
+          <tr>
+            <td><span style="font-family:monospace;font-size:12px;background:var(--off);padding:3px 8px;border-radius:6px">{{ app.application_no }}</span></td>
+            <td style="font-weight:600">{{ app.product_name }}</td>
+            <td style="font-family:'Outfit',sans-serif;font-weight:700">KES {{ '{:,.0f}'.format(app.amount_requested) }}</td>
+            <td>{{ app.term_months }} months</td>
+            <td style="font-size:12px;color:var(--gray)">{{ app.applied_date[:10] }}</td>
+            <td>
+              <span class="badge {% if app.status=='approved' %}badge-success{% elif app.status=='rejected' %}badge-danger{% elif app.status=='pending' %}badge-warning{% else %}badge-info{% endif %}">
+                {{ app.status.title() }}
+              </span>
+            </td>
+            <td style="font-size:12px;color:var(--gray);max-width:180px">{{ app.rejected_reason or app.notes or '—' }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="empty-state"><div class="empty-icon">📋</div><div class="empty-title">No applications yet</div></div>
+    {% endif %}
+  </div>
+</div>
+
+<!-- REPAYMENTS TAB -->
+<div id="content-repayments" style="display:none">
+  <div class="card">
+    <div class="card-title"><i class="fa fa-receipt"></i> Repayment History</div>
+    {% if repayments %}
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Reference</th><th>Loan</th><th>Amount</th><th>Principal</th><th>Interest</th><th>Balance After</th><th>Method</th><th>Date</th></tr>
+        </thead>
+        <tbody>
+          {% for r in repayments %}
+          <tr>
+            <td><span style="font-family:monospace;font-size:12px;background:var(--off);padding:3px 8px;border-radius:6px">{{ r.repayment_ref }}</span></td>
+            <td style="font-size:12px;color:var(--gray)">{{ r.application_no }}</td>
+            <td style="font-family:'Outfit',sans-serif;font-weight:700;color:var(--green)">KES {{ '{:,.2f}'.format(r.amount) }}</td>
+            <td style="font-size:12px">KES {{ '{:,.2f}'.format(r.principal_paid or 0) }}</td>
+            <td style="font-size:12px">KES {{ '{:,.2f}'.format(r.interest_paid or 0) }}</td>
+            <td style="font-family:'Outfit',sans-serif;font-weight:600;color:var(--red)">KES {{ '{:,.2f}'.format(r.balance_after or 0) }}</td>
+            <td><span class="badge badge-gray">{{ r.payment_method.upper() }}</span></td>
+            <td style="font-size:12px;color:var(--gray)">{{ r.payment_date[:16] }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="empty-state"><div class="empty-icon">💳</div><div class="empty-title">No repayments yet</div></div>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Repayment Modal -->
+<div class="modal-backdrop" id="repayModal">
+  <div class="modal" style="max-width:480px">
+    <div class="modal-header">
+      <div class="modal-title">💳 Make Loan Repayment</div>
+      <button class="modal-close" onclick="closeModal('repayModal')"><i class="fa fa-times"></i></button>
+    </div>
+
+    <div id="repayInfo" style="background:var(--off);border-radius:12px;padding:16px;margin-bottom:20px">
+      <div style="display:flex;justify-content:space-between;margin-bottom:8px">
+        <span style="font-size:13px;color:var(--gray)">Outstanding Balance</span>
+        <span style="font-family:'Outfit',sans-serif;font-weight:800;color:var(--red)" id="repayOutstanding">KES 0</span>
+      </div>
+      <div style="display:flex;justify-content:space-between">
+        <span style="font-size:13px;color:var(--gray)">Recommended Monthly</span>
+        <span style="font-family:'Outfit',sans-serif;font-weight:800;color:var(--blue)" id="repayMonthly">KES 0</span>
+      </div>
+    </div>
+
+    <form method="POST" id="repayForm" onsubmit="return confirmRepay()">
+      <input type="hidden" name="method" value="mpesa">
+      <div class="form-group">
+        <label class="form-label">Repayment Amount (KES) <span style="color:var(--red)">*</span></label>
+        <div class="input-group">
+          <span class="input-group-text">KES</span>
+          <input type="number" name="amount" id="repayAmount" class="form-control" placeholder="Enter amount" min="100" required oninput="updateRepayInfo()">
+        </div>
+        <div class="form-hint" id="repayHint"></div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Payment Method</label>
+        <select name="method" class="form-control" id="repayMethod" onchange="toggleRepayMpesa()">
+          <option value="mpesa">M-Pesa</option>
+          <option value="bank">Bank Transfer</option>
+          <option value="cash">Cash at Office</option>
+        </select>
+      </div>
+
+      <div id="mpesaCodeWrap" class="form-group">
+        <label class="form-label">M-Pesa Code</label>
+        <input type="text" name="mpesa_code" class="form-control" placeholder="e.g. QHL1234567" style="text-transform:uppercase;font-family:monospace">
+      </div>
+
+      <!-- Confirmation Box -->
+      <div class="repay-confirm" id="repayConfirmBox">
+        <div style="display:flex;align-items:center;gap:10px">
+          <span style="font-size:20px">✅</span>
+          <div>
+            <div style="font-size:13px;font-weight:700;color:#065f46">Repayment Summary</div>
+            <div style="font-size:12px;color:#059669" id="repayConfirmText"></div>
+          </div>
+        </div>
+      </div>
+
+      <div style="display:flex;gap:12px">
+        <button type="submit" class="btn btn-success" style="flex:1;justify-content:center">
+          <i class="fa fa-check"></i> Confirm Repayment
+        </button>
+        <button type="button" class="btn btn-secondary" onclick="closeModal('repayModal')">Cancel</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Schedule Modal -->
+<div class="modal-backdrop" id="scheduleModal">
+  <div class="modal" style="max-width:600px">
+    <div class="modal-header">
+      <div class="modal-title">📅 Full Repayment Schedule</div>
+      <button class="modal-close" onclick="closeModal('scheduleModal')"><i class="fa fa-times"></i></button>
+    </div>
+    <div class="schedule-table" style="max-height:400px">
+      <table>
+        <thead><tr><th>Month</th><th>Payment</th><th>Principal</th><th>Interest</th><th>Balance</th><th>Due Date</th></tr></thead>
+        <tbody id="fullScheduleBody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// Tab switching
+function showTab(name, btn) {
+  ['active','calculator','history','repayments'].forEach(t => {
+    document.getElementById(`content-${t}`).style.display = 'none';
+    document.getElementById(`tab-${t === 'calculator' ? 'calc' : t === 'history' ? 'hist' : t === 'repayments' ? 'rep' : t}`).classList.remove('active');
+  });
+  document.getElementById(`content-${name}`).style.display = 'block';
+  btn.classList.add('active');
+  if(name === 'calculator') calcLoan();
+}
+
+// Product rate setter
+function setProductRate() {
+  const [rate, minT, maxT, fee] = document.getElementById('calcProduct').value.split('|');
+  document.getElementById('calcRate').value = parseFloat(rate);
+  document.getElementById('calcTerm').min = minT;
+  document.getElementById('calcTerm').max = maxT;
+  calcLoan();
+}
+
+// Loan calculator
+async function calcLoan() {
+  const amount = parseFloat(document.getElementById('calcAmount').value);
+  const term   = parseInt(document.getElementById('calcTerm').value);
+  const rate   = parseFloat(document.getElementById('calcRate').value);
+  const prodVal = document.getElementById('calcProduct').value;
+  const feeRate = parseFloat(prodVal.split('|')[3] || 1);
+
+  document.getElementById('amtDisplay').textContent = 'KES ' + amount.toLocaleString();
+  document.getElementById('termDisplay').textContent = term + ' month' + (term > 1 ? 's' : '');
+  document.getElementById('rateDisplay').textContent = rate + '% p.a.';
+
+  try {
+    const r = await fetch('/api/loan/calculate', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({amount, months: term, rate, processing_fee_pct: feeRate})
+    });
+    const d = await r.json();
+    if(d.emi){
+      document.getElementById('emiResult').textContent = 'KES ' + d.emi.toLocaleString();
+      document.getElementById('rPrincipal').textContent = 'KES ' + amount.toLocaleString();
+      document.getElementById('rInterest').textContent = 'KES ' + d.total_interest.toLocaleString();
+      document.getElementById('rFee').textContent = 'KES ' + d.processing_fee.toLocaleString();
+      document.getElementById('rTotal').textContent = 'KES ' + d.total.toLocaleString();
+      document.getElementById('rDisburse').textContent = 'KES ' + d.disbursement.toLocaleString();
+
+      // Schedule
+      const tbody = document.getElementById('scheduleBody');
+      tbody.innerHTML = d.schedule.slice(0,6).map(s =>
+        `<tr><td style="font-weight:700">${s.month}</td>
+         <td style="color:var(--blue);font-weight:600">KES ${s.payment.toLocaleString()}</td>
+         <td>KES ${s.principal.toLocaleString()}</td>
+         <td style="color:var(--red)">KES ${s.interest.toLocaleString()}</td>
+         <td style="font-weight:600">KES ${s.balance.toLocaleString()}</td></tr>`
+      ).join('') + (d.schedule.length > 6 ? `<tr><td colspan="5" style="text-align:center;color:var(--gray);font-size:12px;padding:10px">...${d.schedule.length - 6} more months</td></tr>` : '');
+    }
+  } catch(e) {
+    // Fallback calc
+    const r = rate/100/12;
+    const emi = r > 0 ? amount * r * Math.pow(1+r,term) / (Math.pow(1+r,term)-1) : amount/term;
+    document.getElementById('emiResult').textContent = 'KES ' + emi.toFixed(2);
+  }
+}
+
+// Repayment Modal
+function openRepayModal(loanId, appNo, outstanding, monthly) {
+  document.getElementById('repayForm').action = `/loan/${loanId}/repay`;
+  document.getElementById('repayOutstanding').textContent = 'KES ' + parseFloat(outstanding).toLocaleString();
+  document.getElementById('repayMonthly').textContent = 'KES ' + parseFloat(monthly).toLocaleString();
+  document.getElementById('repayAmount').value = '';
+  document.getElementById('repayAmount').max = outstanding;
+  document.getElementById('repayConfirmBox').classList.remove('show');
+  openModal('repayModal');
+}
+
+function updateRepayInfo() {
+  const amt = parseFloat(document.getElementById('repayAmount').value) || 0;
+  const outstanding = parseFloat(document.getElementById('repayOutstanding').textContent.replace(/[^\d.]/g,'')) || 0;
+  const monthly = parseFloat(document.getElementById('repayMonthly').textContent.replace(/[^\d.]/g,'')) || 0;
+  const hint = document.getElementById('repayHint');
+  const confirmBox = document.getElementById('repayConfirmBox');
+  const confirmText = document.getElementById('repayConfirmText');
+
+  if(amt > 0) {
+    if(amt >= outstanding) {
+      hint.innerHTML = '<i class="fa fa-check-circle" style="color:#059669"></i> This will fully clear your loan!';
+      confirmText.textContent = `Full loan clearance of KES ${amt.toLocaleString()}. Outstanding: KES 0.`;
+    } else {
+      const remaining = outstanding - amt;
+      hint.innerHTML = `<i class="fa fa-info-circle"></i> Remaining balance: KES ${remaining.toLocaleString()}`;
+      confirmText.textContent = `Payment of KES ${amt.toLocaleString()}. Remaining: KES ${remaining.toLocaleString()}`;
+    }
+    hint.style.display = 'flex';
+    confirmBox.classList.add('show');
+  } else {
+    hint.style.display = 'none';
+    confirmBox.classList.remove('show');
+  }
+}
+
+function toggleRepayMpesa() {
+  const m = document.getElementById('repayMethod').value;
+  document.getElementById('mpesaCodeWrap').style.display = m === 'mpesa' ? 'block' : 'none';
+}
+
+function confirmRepay() {
+  const amt = document.getElementById('repayAmount').value;
+  if(!amt || parseFloat(amt) < 100) { alert('Minimum repayment is KES 100'); return false; }
+  return confirm(`Confirm loan repayment of KES ${parseFloat(amt).toLocaleString()}?`);
+}
+
+// Schedule modal
+async function openScheduleModal(loanId, principal, rate, term) {
+  const r = await fetch('/api/loan/calculate', {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({amount: principal, months: term, rate, processing_fee_pct: 1})
+  });
+  const d = await r.json();
+  const tbody = document.getElementById('fullScheduleBody');
+  tbody.innerHTML = (d.schedule || []).map(s =>
+    `<tr>
+      <td style="font-weight:700;color:var(--navy)">${s.month}</td>
+      <td style="font-weight:700;color:var(--blue)">KES ${s.payment.toLocaleString()}</td>
+      <td>KES ${s.principal.toLocaleString()}</td>
+      <td style="color:var(--red)">KES ${s.interest.toLocaleString()}</td>
+      <td style="font-weight:700;color:${s.balance === 0 ? 'var(--green)' : 'var(--navy)'}">KES ${s.balance.toLocaleString()}</td>
+      <td style="font-size:12px;color:var(--gray)">${s.due_date}</td>
+    </tr>`
+  ).join('');
+  openModal('scheduleModal');
+}
+
+// Init calculator
+calcLoan();
+setInterval(calcLoan, 0);
+</script>
+{% endblock %}

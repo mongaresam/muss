@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block title %}Audit Logs – MUSS SACCO Admin{% endblock %}
+{% block page_title %}Audit Trail{% endblock %}
+{% block page_sub %}Complete system activity log for security & compliance{% endblock %}
+
+{% block content %}
+<div class="card" style="padding:0;overflow:hidden">
+  <div style="padding:16px 24px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center">
+    <div class="card-title" style="margin-bottom:0"><i class="fa fa-shield-alt"></i> System Audit Log</div>
+    <div style="font-size:13px;color:var(--gray)">Last 200 events</div>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>Date & Time</th><th>Actor</th><th>Action</th><th>Entity</th><th>Entity ID</th><th>IP Address</th><th>Details</th></tr>
+      </thead>
+      <tbody>
+        {% for log in logs %}
+        <tr>
+          <td style="font-size:12px;color:var(--gray);white-space:nowrap">{{ log.created_at[:16] }}</td>
+          <td>
+            <div style="font-size:13px;font-weight:600;color:var(--navy)">{{ log.actor_name or 'System' }}</div>
+          </td>
+          <td>
+            <span class="badge {% if 'APPROVE' in log.action or 'VERIFY' in log.action or 'LOGIN' in log.action %}badge-success{% elif 'REJECT' in log.action or 'DEACTIVATE' in log.action or 'DELETE' in log.action %}badge-danger{% elif 'LOGOUT' in log.action %}badge-gray{% else %}badge-info{% endif %}" style="font-size:11px">
+              {{ log.action.replace('_',' ') }}
+            </span>
+          </td>
+          <td style="font-size:13px;color:var(--gray)">{{ log.entity or '—' }}</td>
+          <td style="font-family:monospace;font-size:12px;color:var(--gray)">{{ log.entity_id or '—' }}</td>
+          <td style="font-family:monospace;font-size:12px;color:var(--gray)">{{ log.ip_address or '—' }}</td>
+          <td style="font-size:12px;color:var(--gray);max-width:200px">
+            {% if log.details %}
+            <button style="background:none;border:1px solid var(--border);border-radius:6px;padding:3px 8px;font-size:11px;cursor:pointer;color:var(--blue)" onclick="showDetails(this,'{{ log.details|replace("'","\\'")|replace('"','&quot;') }}')">View</button>
+            {% else %}—{% endif %}
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="7"><div class="empty-state"><div class="empty-icon">🛡️</div><div class="empty-title">No audit logs</div></div></td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="detailsModal">
+  <div class="modal" style="max-width:500px">
+    <div class="modal-header">
+      <div class="modal-title">📋 Event Details</div>
+      <button class="modal-close" onclick="closeModal('detailsModal')"><i class="fa fa-times"></i></button>
+    </div>
+    <pre id="detailsContent" style="background:var(--off);padding:16px;border-radius:10px;font-size:13px;overflow-x:auto;white-space:pre-wrap;word-break:break-all;color:var(--navy)"></pre>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+function showDetails(btn, raw) {
+  try {
+    const parsed = JSON.parse(raw.replace(/&quot;/g,'"'));
+    document.getElementById('detailsContent').textContent = JSON.stringify(parsed, null, 2);
+  } catch(e) {
+    document.getElementById('detailsContent').textContent = raw;
+  }
+  openModal('detailsModal');
+}
+</script>
+{% endblock %}

@@ -1,0 +1,172 @@
+{% extends "base.html" %}
+{% block title %}SMS Center – MUSS SACCO Admin{% endblock %}
+{% block page_title %}SMS Communication Center{% endblock %}
+{% block page_sub %}Send bulk SMS & view message logs{% endblock %}
+
+{% block content %}
+<div style="display:grid;grid-template-columns:1fr 1.4fr;gap:24px;margin-bottom:24px">
+  <!-- Send Bulk SMS -->
+  <div class="card">
+    <div class="card-title"><i class="fa fa-sms" style="color:var(--green)"></i> Send Bulk SMS</div>
+    <form method="POST" action="/admin/sms" onsubmit="return confirmSMS()">
+      <input type="hidden" name="action" value="bulk">
+      <div class="form-group">
+        <label class="form-label">Target Segment</label>
+        <select name="segment" class="form-control">
+          <option value="all">All Active Members</option>
+          <option value="verified">Verified Members Only</option>
+          <option value="borrowers">Active Borrowers</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Message <span class="req">*</span></label>
+        <textarea name="message" id="smsBody" class="form-control" rows="4" maxlength="160" required placeholder="MUSS SACCO: Your message here..."></textarea>
+        <div style="display:flex;justify-content:space-between;margin-top:4px;font-size:12px;color:var(--gray)">
+          <span id="smsCount">0/160 characters</span>
+          <span id="smsParts">1 SMS</span>
+        </div>
+      </div>
+      <div class="alert alert-warning" style="margin-bottom:16px">
+        <i class="fa fa-exclamation-triangle"></i>
+        <span>Bulk SMS costs apply per message. Africa's Talking charges standard rates.</span>
+      </div>
+      <button type="submit" class="btn btn-success" style="width:100%;justify-content:center">
+        <i class="fa fa-paper-plane"></i> Send Bulk SMS
+      </button>
+    </form>
+  </div>
+
+  <!-- Send Individual SMS -->
+  <div class="card">
+    <div class="card-title"><i class="fa fa-comment" style="color:var(--blue)"></i> Send Individual SMS</div>
+    <div class="form-group">
+      <label class="form-label">Search Member</label>
+      <div class="input-group">
+        <span class="input-group-text"><i class="fa fa-search"></i></span>
+        <input type="text" id="memberSearch" class="form-control" placeholder="Name, member no, phone..." oninput="searchMembers()">
+      </div>
+      <div id="searchResults" style="margin-top:8px;display:none;background:#fff;border:1px solid var(--border);border-radius:10px;overflow:hidden;max-height:200px;overflow-y:auto"></div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Phone Number</label>
+      <input type="tel" id="indivPhone" class="form-control" placeholder="0712345678">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Message</label>
+      <textarea id="indivMsg" class="form-control" rows="3" maxlength="160" placeholder="Your message..."></textarea>
+    </div>
+    <button class="btn btn-primary" onclick="sendIndividual()" style="width:100%;justify-content:center">
+      <i class="fa fa-paper-plane"></i> Send SMS
+    </button>
+
+    <!-- Message Templates -->
+    <div style="margin-top:20px">
+      <div style="font-size:13px;font-weight:700;color:var(--navy);margin-bottom:10px">Quick Templates</div>
+      <div style="display:flex;flex-direction:column;gap:8px">
+        {% set templates = [
+          ('💳 Payment Reminder','MUSS SACCO: Your loan payment of KES X is due on DD/MM/YYYY. Please make payment to avoid penalties.'),
+          ('✅ Account Verified','MUSS SACCO: Congratulations! Your account has been verified. All features are now unlocked. Visit muss.co.ke'),
+          ('📢 General Notice','MUSS SACCO: Important notice: [Your message here]. For enquiries call +254700000000.'),
+          ('🎉 Dividend Notice','MUSS SACCO: Dear member, your annual dividend of KES X has been credited. Login to view your balance.'),
+        ] %}
+        {% for title, msg in templates %}
+        <div style="background:var(--off);border-radius:8px;padding:10px 14px;cursor:pointer;border:1px solid transparent;transition:.2s" onclick="document.getElementById('indivMsg').value='{{ msg }}'" onmouseover="this.style.borderColor='var(--blue-l)'" onmouseout="this.style.borderColor='transparent'">
+          <div style="font-size:12px;font-weight:700;color:var(--navy)">{{ title }}</div>
+          <div style="font-size:11px;color:var(--gray);margin-top:3px">{{ msg[:60] }}...</div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- SMS Logs -->
+<div class="card" style="padding:0;overflow:hidden">
+  <div style="padding:16px 24px;border-bottom:1px solid var(--border)">
+    <div class="card-title" style="margin-bottom:0"><i class="fa fa-history"></i> SMS Delivery Log</div>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Phone</th><th>Message</th><th>Status</th><th>Provider</th><th>Sent At</th><th>Error</th></tr></thead>
+      <tbody>
+        {% for log in logs %}
+        <tr>
+          <td style="font-family:monospace;font-size:13px">{{ log.phone }}</td>
+          <td style="max-width:300px;font-size:13px">{{ log.message[:80] }}{% if log.message|length > 80 %}...{% endif %}</td>
+          <td>
+            <span class="badge {% if log.status=='sent' %}badge-success{% elif log.status=='failed' %}badge-danger{% elif log.status=='skipped' %}badge-gray{% else %}badge-warning{% endif %}">
+              {{ log.status.title() }}
+            </span>
+          </td>
+          <td style="font-size:12px;color:var(--gray)">{{ log.provider or 'Africa\'s Talking' }}</td>
+          <td style="font-size:12px;color:var(--gray)">{{ log.sent_at[:16] }}</td>
+          <td style="font-size:12px;color:var(--red);max-width:180px">{{ log.error or '—' }}</td>
+        </tr>
+        {% endfor %}
+        {% if not logs %}
+        <tr><td colspan="6"><div class="empty-state"><div class="empty-icon">📨</div><div class="empty-title">No SMS logs</div></div></td></tr>
+        {% endif %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// SMS character counter
+document.getElementById('smsBody').addEventListener('input', function() {
+  const len = this.value.length;
+  document.getElementById('smsCount').textContent = `${len}/160 characters`;
+  document.getElementById('smsParts').textContent = `${Math.ceil(len/160)} SMS`;
+});
+
+async function searchMembers() {
+  const q = document.getElementById('memberSearch').value;
+  if(q.length < 2) { document.getElementById('searchResults').style.display = 'none'; return; }
+  const r = await fetch(`/api/member/search?q=${encodeURIComponent(q)}`);
+  const members = await r.json();
+  const container = document.getElementById('searchResults');
+  if(members.length) {
+    container.style.display = 'block';
+    container.innerHTML = members.map(m => `
+      <div style="padding:10px 14px;cursor:pointer;border-bottom:1px solid #f1f5f9;font-size:13px;transition:.15s" 
+           onmouseover="this.style.background='var(--off)'" 
+           onmouseout="this.style.background='#fff'"
+           onclick="selectMember('${m.phone}','${m.full_name}')">
+        <strong>${m.full_name}</strong> — ${m.member_no} — ${m.phone}
+      </div>
+    `).join('');
+  } else {
+    container.innerHTML = '<div style="padding:12px 14px;color:var(--gray);font-size:13px">No members found</div>';
+    container.style.display = 'block';
+  }
+}
+
+function selectMember(phone, name) {
+  document.getElementById('indivPhone').value = phone;
+  document.getElementById('memberSearch').value = name;
+  document.getElementById('searchResults').style.display = 'none';
+}
+
+function confirmSMS() {
+  const msg = document.getElementById('smsBody').value;
+  const seg = document.querySelector('[name=segment]').value;
+  return confirm(`Send this SMS to all ${seg} members?\n\n"${msg}"`);
+}
+
+async function sendIndividual() {
+  const phone = document.getElementById('indivPhone').value;
+  const msg = document.getElementById('indivMsg').value;
+  if(!phone || !msg) { alert('Enter phone and message.'); return; }
+  if(!confirm(`Send SMS to ${phone}?`)) return;
+  // Post form
+  const form = document.createElement('form');
+  form.method = 'POST';
+  form.action = '/admin/sms';
+  form.innerHTML = `<input name="action" value="bulk"><input name="segment" value="individual"><input name="message" value="${msg.replace(/"/g,'&quot;')}"><input name="phone" value="${phone}">`;
+  document.body.appendChild(form);
+  form.submit();
+}
+</script>
+{% endblock %}

@@ -1,0 +1,141 @@
+{% extends 'base.html' %}
+{% block title %}Statements – MUSS SACCO{% endblock %}
+{% block page_title %}My Statements{% endblock %}
+{% block page_subtitle %}Full transaction history and mini-statements{% endblock %}
+
+{% block content %}
+<!-- SUMMARY CARDS -->
+<div class="stat-grid" style="margin-bottom:24px">
+  <div class="stat-card">
+    <div class="stat-icon" style="background:#dcfce7"><i class="fas fa-arrow-down" style="color:#16a34a"></i></div>
+    <div class="stat-info">
+      <div class="val" style="color:#16a34a">KES {{ "{:,.0f}".format(summary.total_deposits or 0) }}</div>
+      <div class="lbl">Total Deposits</div>
+    </div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon" style="background:#fee2e2"><i class="fas fa-arrow-up" style="color:#dc2626"></i></div>
+    <div class="stat-info">
+      <div class="val" style="color:#dc2626">KES {{ "{:,.0f}".format(summary.total_withdrawals or 0) }}</div>
+      <div class="lbl">Total Withdrawals</div>
+    </div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon" style="background:#eff6ff"><i class="fas fa-exchange-alt" style="color:#1d4ed8"></i></div>
+    <div class="stat-info">
+      <div class="val">{{ summary.count or 0 }}</div>
+      <div class="lbl">Total Transactions</div>
+    </div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon" style="background:#fef3c7"><i class="fas fa-repeat" style="color:#d97706"></i></div>
+    <div class="stat-info">
+      <div class="val" style="color:#d97706">{{ loan_history|length }}</div>
+      <div class="lbl">Loan Repayments</div>
+    </div>
+  </div>
+</div>
+
+<!-- FILTERS & EXPORT -->
+<div class="card" style="margin-bottom:20px">
+  <div class="card-body" style="padding:16px 20px">
+    <form method="GET" style="display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap">
+      <div>
+        <label style="font-size:12px;font-weight:600;display:block;margin-bottom:5px;color:var(--muted)">From Date</label>
+        <input type="date" name="from_date" class="form-control" value="{{ from_date }}" style="padding:8px 12px;font-size:12px">
+      </div>
+      <div>
+        <label style="font-size:12px;font-weight:600;display:block;margin-bottom:5px;color:var(--muted)">To Date</label>
+        <input type="date" name="to_date" class="form-control" value="{{ to_date }}" style="padding:8px 12px;font-size:12px">
+      </div>
+      <div>
+        <label style="font-size:12px;font-weight:600;display:block;margin-bottom:5px;color:var(--muted)">Type</label>
+        <select name="type" class="form-control" style="padding:8px 32px 8px 12px;font-size:12px">
+          <option value="all" {% if txn_type=='all' %}selected{% endif %}>All Types</option>
+          <option value="deposit" {% if txn_type=='deposit' %}selected{% endif %}>Deposits</option>
+          <option value="withdrawal" {% if txn_type=='withdrawal' %}selected{% endif %}>Withdrawals</option>
+        </select>
+      </div>
+      <button type="submit" class="btn btn-primary btn-sm"><i class="fas fa-filter"></i> Filter</button>
+      {% if from_date or to_date or txn_type != 'all' %}
+      <a href="{{ url_for('statements') }}" class="btn btn-outline btn-sm"><i class="fas fa-times"></i> Clear</a>
+      {% endif %}
+      <div style="margin-left:auto;display:flex;gap:8px">
+        <a href="{{ url_for('export_statement') }}" class="btn btn-outline btn-sm"><i class="fas fa-file-csv"></i> Export CSV</a>
+        <button type="button" onclick="window.print()" class="btn btn-outline btn-sm"><i class="fas fa-print"></i> Print</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- TRANSACTION STATEMENT -->
+<div class="card" style="margin-bottom:20px">
+  <div class="card-header">
+    <div>
+      <h3>💳 Account Statement</h3>
+      <div style="font-size:12px;color:var(--muted);margin-top:2px">{{ member.full_name }} · {{ member.member_no }}</div>
+    </div>
+    <span style="font-size:12px;color:var(--muted)">{{ transactions|length }} records</span>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Date</th><th>Description</th><th>Reference</th><th>Account Type</th>
+          <th>Method</th><th>Debit</th><th>Credit</th><th>Balance</th>
+        </tr>
+      </thead>
+      <tbody>
+      {% for txn in transactions %}
+      <tr>
+        <td style="font-size:12px;white-space:nowrap;color:var(--muted)">{{ txn.created_at[:16] }}</td>
+        <td style="font-size:13px;max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ txn.description or 'Transaction' }}</td>
+        <td style="font-family:monospace;font-size:11px;color:var(--muted)">{{ txn.reference or '—' }}</td>
+        <td><span class="badge badge-blue" style="font-size:10px">{{ txn.account_type|upper }}</span></td>
+        <td style="font-size:11px"><span class="badge badge-gray">{{ txn.payment_method|upper }}</span></td>
+        <td style="font-weight:600;color:var(--red);text-align:right">
+          {% if txn.transaction_type == 'withdrawal' %}KES {{ "{:,.2f}".format(txn.amount) }}{% else %}—{% endif %}
+        </td>
+        <td style="font-weight:600;color:var(--green);text-align:right">
+          {% if txn.transaction_type == 'deposit' %}KES {{ "{:,.2f}".format(txn.amount) }}{% else %}—{% endif %}
+        </td>
+        <td style="font-weight:700;text-align:right">KES {{ "{:,.2f}".format(txn.balance_after or 0) }}</td>
+      </tr>
+      {% else %}
+      <tr><td colspan="8" style="text-align:center;padding:40px;color:var(--muted)">
+        <i class="fas fa-file-invoice" style="font-size:32px;display:block;margin-bottom:8px;opacity:.3"></i>
+        No transactions for selected period
+      </td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- LOAN REPAYMENTS -->
+{% if loan_history %}
+<div class="card">
+  <div class="card-header"><h3>🔄 Loan Repayment History</h3></div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>Date</th><th>Loan Ref</th><th>Amount Paid</th><th>Principal</th><th>Interest</th><th>Balance After</th><th>Method</th></tr>
+      </thead>
+      <tbody>
+      {% for rep in loan_history %}
+      <tr>
+        <td style="font-size:12px;color:var(--muted)">{{ rep.payment_date[:10] }}</td>
+        <td style="font-family:monospace;font-size:12px">Loan #{{ rep.loan_id }}</td>
+        <td style="font-weight:700;color:var(--blue2)">KES {{ "{:,.2f}".format(rep.amount) }}</td>
+        <td style="color:var(--muted)">KES {{ "{:,.2f}".format(rep.principal_paid or 0) }}</td>
+        <td style="color:var(--muted)">KES {{ "{:,.2f}".format(rep.interest_paid or 0) }}</td>
+        <td style="font-weight:600">KES {{ "{:,.2f}".format(rep.balance_after or 0) }}</td>
+        <td><span class="badge badge-gray">{{ rep.payment_method|upper }}</span></td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

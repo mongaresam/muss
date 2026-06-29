@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}Merry-Go-Round – MUSS SACCO{% endblock %}
+{% block page_title %}Merry-Go-Round{% endblock %}
+{% block page_sub %}Track payout cycles across all your Chamas{% endblock %}
+
+{% block extra_head %}
+<style>
+.payout-card{background:#fff;border:1px solid var(--border);border-radius:var(--radius);padding:22px;margin-bottom:20px}
+.payout-cycle{display:flex;align-items:center;gap:14px;padding:12px;border-radius:10px;background:var(--off);margin-bottom:8px;transition:.2s}
+.payout-cycle:hover{background:#e8efff}
+.cycle-num{width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,#0f766e,#14b8a6);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:13px;font-family:'Outfit',sans-serif;flex-shrink:0}
+.cycle-num.done{background:linear-gradient(135deg,#059669,#10b981)}
+.cycle-num.current{background:linear-gradient(135deg,#d97706,#f59e0b)}
+</style>
+{% endblock %}
+
+{% block content %}
+{% for chama in chamas %}
+<div class="payout-card">
+  <div class="card-title">
+    <i class="fa fa-rotate" style="color:var(--teal)"></i> {{ chama.name }}
+    <span style="margin-left:auto;font-size:12px;font-weight:500;color:var(--gray)">{{ chama.chama_code }}</span>
+  </div>
+  {% if payouts_by_chama.get(chama.chama_id) %}
+    {% for p in payouts_by_chama[chama.chama_id] %}
+    <div class="payout-cycle">
+      <div class="cycle-num {% if p.status=='completed' %}done{% elif p.status=='processing' %}current{% endif %}">
+        {{ p.cycle_number }}
+      </div>
+      <div style="flex:1">
+        <div style="font-weight:600;color:var(--navy)">{{ p.full_name }}</div>
+        <div style="font-size:12px;color:var(--gray)">KES {{ "{:,.2f}".format(p.amount) }}</div>
+      </div>
+      <span class="badge
+        {% if p.status=='completed' %}badge-success
+        {% elif p.status=='processing' %}badge-warning
+        {% elif p.status=='skipped' %}badge-gray
+        {% elif p.status=='failed' %}badge-danger
+        {% else %}badge-info{% endif %}">
+        {{ p.status|capitalize }}
+      </span>
+      {% if p.mpesa_code %}
+      <code style="font-size:11px;color:var(--gray)">{{ p.mpesa_code }}</code>
+      {% endif %}
+    </div>
+    {% endfor %}
+  {% else %}
+  <div class="empty-state" style="padding:30px">
+    <div class="empty-icon" style="font-size:32px"><i class="fa fa-rotate"></i></div>
+    <div class="empty-title" style="font-size:15px">No Payout Cycle Set</div>
+    <p class="empty-sub">The Chama Admin needs to define the payout order.</p>
+  </div>
+  {% endif %}
+</div>
+{% else %}
+<div class="card">
+  <div class="empty-state">
+    <div class="empty-icon"><i class="fa fa-rotate"></i></div>
+    <div class="empty-title">No Active Chamas</div>
+    <p class="empty-sub">Join or create a Chama to track Merry-Go-Round payouts.</p>
+    <a href="/chama" class="btn btn-teal" style="margin-top:16px"><i class="fa fa-people-group"></i> My Chamas</a>
+  </div>
+</div>
+{% endfor %}
+{% endblock %}

@@ -1,0 +1,138 @@
+{% extends "base.html" %}
+{% block title %}Account Statements – MUSS SACCO{% endblock %}
+{% block page_title %}Account Statements{% endblock %}
+{% block page_sub %}Download & view your full transaction history{% endblock %}
+
+{% block extra_head %}
+<style>
+.filter-card{background:#fff;border:1px solid var(--border);border-radius:var(--radius);padding:20px;margin-bottom:20px}
+.summary-strip{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:24px}
+.strip-item{background:#fff;border:1px solid var(--border);border-radius:var(--radius);padding:18px;text-align:center}
+.strip-val{font-family:'Outfit',sans-serif;font-size:24px;font-weight:800;margin-bottom:4px}
+.strip-label{font-size:12px;color:var(--gray);font-weight:600}
+.txn-amount-dep{color:#059669;font-family:'Outfit',sans-serif;font-weight:700}
+.txn-amount-with{color:#dc2626;font-family:'Outfit',sans-serif;font-weight:700}
+.ref-code{font-family:monospace;font-size:12px;background:var(--off);padding:3px 8px;border-radius:6px}
+.print-header{display:none}
+@media print{
+  .sidebar,.topbar,.filter-card,.btn,.page-sub{display:none!important}
+  .main-content{margin:0!important;padding:0!important}
+  .print-header{display:block;text-align:center;padding:20px;border-bottom:2px solid #000;margin-bottom:20px}
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- Print Header -->
+<div class="print-header">
+  <h1 style="font-size:22px;font-weight:900">🏦 MUSS SACCO</h1>
+  <div>Muchakos University Savings & Credit Cooperative</div>
+  <div style="margin-top:8px;font-size:14px">Account Statement — {{ member.full_name }} ({{ member.member_no }})</div>
+  <div style="font-size:13px;color:#64748b">Period: {{ from_date }} to {{ to_date }}</div>
+</div>
+
+<!-- Filter Bar -->
+<div class="filter-card">
+  <form method="GET" action="/statements" style="display:flex;gap:14px;flex-wrap:wrap;align-items:flex-end">
+    <div>
+      <label class="form-label">From Date</label>
+      <input type="date" name="from" class="form-control" value="{{ from_date }}">
+    </div>
+    <div>
+      <label class="form-label">To Date</label>
+      <input type="date" name="to" class="form-control" value="{{ to_date }}">
+    </div>
+    <div>
+      <label class="form-label">Transaction Type</label>
+      <select name="type" class="form-control">
+        <option value="all" {% if txn_type=='all' %}selected{% endif %}>All Types</option>
+        <option value="deposit" {% if txn_type=='deposit' %}selected{% endif %}>Deposits</option>
+        <option value="withdrawal" {% if txn_type=='withdrawal' %}selected{% endif %}>Withdrawals</option>
+      </select>
+    </div>
+    <button type="submit" class="btn btn-primary"><i class="fa fa-filter"></i> Filter</button>
+    <a href="/statements" class="btn btn-secondary"><i class="fa fa-times"></i> Reset</a>
+    <div style="margin-left:auto;display:flex;gap:10px">
+      <button onclick="window.print()" type="button" class="btn btn-secondary"><i class="fa fa-print"></i> Print</button>
+      <a href="/statements/download?from={{ from_date }}&to={{ to_date }}" class="btn btn-primary"><i class="fa fa-download"></i> Download CSV</a>
+    </div>
+  </form>
+</div>
+
+<!-- Summary -->
+<div class="summary-strip">
+  <div class="strip-item">
+    <div class="strip-val" style="color:var(--green)">KES {{ '{:,.2f}'.format(summary.total_in or 0) }}</div>
+    <div class="strip-label"><i class="fa fa-arrow-down" style="color:var(--green)"></i> Total Deposits</div>
+  </div>
+  <div class="strip-item">
+    <div class="strip-val" style="color:var(--red)">KES {{ '{:,.2f}'.format(summary.total_out or 0) }}</div>
+    <div class="strip-label"><i class="fa fa-arrow-up" style="color:var(--red)"></i> Total Withdrawals</div>
+  </div>
+  <div class="strip-item">
+    <div class="strip-val" style="color:var(--blue)">{{ summary.count or 0 }}</div>
+    <div class="strip-label"><i class="fa fa-exchange-alt" style="color:var(--blue)"></i> Total Transactions</div>
+  </div>
+</div>
+
+<!-- Account Info -->
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;margin-bottom:20px">
+  {% for acct in accounts %}
+  <div style="background:#fff;border:1px solid var(--border);border-radius:14px;padding:16px;display:flex;align-items:center;gap:14px">
+    <div style="width:42px;height:42px;background:linear-gradient(135deg,#1d4ed8,#60a5fa);border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:18px">💰</div>
+    <div>
+      <div style="font-size:11px;color:var(--gray);text-transform:uppercase;letter-spacing:.5px">{{ acct.account_type.replace('_',' ').title() }}</div>
+      <div style="font-family:'Outfit',sans-serif;font-size:18px;font-weight:800;color:var(--navy)">KES {{ '{:,.2f}'.format(acct.balance) }}</div>
+      <div style="font-size:11px;color:var(--gray)">{{ acct.account_no }}</div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+<!-- Transactions Table -->
+<div class="card" style="padding:0;overflow:hidden">
+  <div style="padding:20px 24px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between">
+    <div class="card-title" style="margin-bottom:0"><i class="fa fa-list-alt"></i> Transaction History</div>
+    <div style="font-size:13px;color:var(--gray)">{{ transactions|length }} transaction{{ 's' if transactions|length != 1 else '' }}</div>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Date & Time</th><th>Reference</th><th>Description</th><th>Account</th>
+          <th>Credit (KES)</th><th>Debit (KES)</th><th>Balance</th><th>Method</th><th>Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% if transactions %}
+        {% for t in transactions %}
+        <tr>
+          <td style="font-size:12px;color:var(--gray);white-space:nowrap">{{ t.created_at[:16] }}</td>
+          <td><span class="ref-code">{{ t.txn_ref }}</span></td>
+          <td style="max-width:200px;font-size:13px">{{ t.description or t.transaction_type.replace('_',' ').title() }}</td>
+          <td><span class="badge badge-gray">{{ t.account_type.replace('_',' ').title() }}</span></td>
+          <td>
+            {% if t.transaction_type == 'deposit' %}
+            <span class="txn-amount-dep">{{ '{:,.2f}'.format(t.amount) }}</span>
+            {% else %}—{% endif %}
+          </td>
+          <td>
+            {% if t.transaction_type == 'withdrawal' %}
+            <span class="txn-amount-with">{{ '{:,.2f}'.format(t.amount) }}</span>
+            {% else %}—{% endif %}
+          </td>
+          <td style="font-family:'Outfit',sans-serif;font-weight:600;color:var(--navy)">{{ '{:,.2f}'.format(t.balance_after) }}</td>
+          <td><span class="badge badge-gray">{{ (t.payment_method or 'N/A').upper() }}</span></td>
+          <td><span class="badge {{ 'badge-success' if t.status=='completed' else 'badge-warning' }}">{{ t.status.title() }}</span></td>
+        </tr>
+        {% endfor %}
+        {% else %}
+        <tr><td colspan="9">
+          <div class="empty-state"><div class="empty-icon">📭</div><div class="empty-title">No transactions found</div><div class="empty-sub">Try adjusting the date filter</div></div>
+        </td></tr>
+        {% endif %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

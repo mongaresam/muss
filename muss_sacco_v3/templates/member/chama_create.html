@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% block title %}Create Chama – MUSS SACCO{% endblock %}
+{% block page_title %}Create Chama{% endblock %}
+{% block page_sub %}Start a new group savings circle{% endblock %}
+
+{% block content %}
+<div style="max-width:720px;margin:0 auto">
+<div class="card">
+  <div class="card-title"><i class="fa fa-people-group" style="color:var(--teal)"></i> New Chama Group</div>
+  <form method="POST" action="/chama/create">
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Chama Name <span class="req">*</span></label>
+        <input type="text" name="name" class="form-control" placeholder="e.g., Machakos Wamama Welfare" required maxlength="100">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Purpose / Goal</label>
+        <input type="text" name="purpose" class="form-control" placeholder="e.g., School Fees Fund">
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Description</label>
+      <textarea name="description" rows="3" class="form-control" placeholder="Brief description of your Chama..."></textarea>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Contribution Type</label>
+        <select name="contribution_type" class="form-control" id="contribType">
+          <option value="fixed">Fixed Amount</option>
+          <option value="variable">Variable Amount</option>
+        </select>
+      </div>
+      <div class="form-group" id="amtGroup">
+        <label class="form-label">Monthly Amount (KES)</label>
+        <input type="number" name="contribution_amt" class="form-control" min="0" step="50" placeholder="e.g., 1000">
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Contribution Frequency</label>
+        <select name="frequency" class="form-control">
+          <option value="monthly">Monthly</option>
+          <option value="weekly">Weekly</option>
+          <option value="biweekly">Bi-Weekly</option>
+          <option value="daily">Daily</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Loan Interest Rate (%/month)</label>
+        <input type="number" name="loan_interest_rate" class="form-control" min="1" max="30" step="0.5" value="10">
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Late Payment Penalty (%)</label>
+        <input type="number" name="penalty_rate" class="form-control" min="0" max="20" step="0.5" value="5">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Grace Period (days)</label>
+        <input type="number" name="grace_days" class="form-control" min="0" max="14" value="3">
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Loan Approval Method</label>
+      <select name="approval_type" class="form-control">
+        <option value="admin">Admin / Treasurer Direct Approval</option>
+        <option value="vote">Member Vote (Democratic)</option>
+      </select>
+    </div>
+    <div class="alert alert-info">
+      <i class="fa fa-info-circle"></i>
+      <span>You will automatically become the <strong>Chama Admin</strong>. You can assign Treasurer and Secretary roles after creation.</span>
+    </div>
+    <button type="submit" class="btn btn-teal"><i class="fa fa-check"></i> Create Chama</button>
+    <a href="/chama" class="btn btn-secondary" style="margin-left:10px">Cancel</a>
+  </form>
+</div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+document.getElementById('contribType').addEventListener('change',function(){
+  document.getElementById('amtGroup').style.opacity=this.value==='variable'?'.4':'1';
+});
+</script>
+{% endblock %}

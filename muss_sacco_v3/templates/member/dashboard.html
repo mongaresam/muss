@@ -1,0 +1,341 @@
+{% extends "base.html" %}
+{% block title %}Dashboard – MUSS SACCO{% endblock %}
+{% block page_title %}My Dashboard{% endblock %}
+{% block page_sub %}{{ now.strftime('%A, %d %B %Y') }}{% endblock %}
+
+{% block extra_head %}
+<style>
+.welcome-banner{background:linear-gradient(135deg,#0a1628 0%,#1d4ed8 60%,#3b82f6 100%);border-radius:20px;padding:28px 32px;color:#fff;margin-bottom:24px;position:relative;overflow:hidden}
+.welcome-banner::before{content:'';position:absolute;right:-40px;top:-40px;width:200px;height:200px;background:rgba(255,255,255,.05);border-radius:50%}
+.welcome-banner::after{content:'🏦';position:absolute;right:32px;top:50%;transform:translateY(-50%);font-size:56px;opacity:.15}
+.wb-greeting{font-size:13px;color:rgba(255,255,255,.6);margin-bottom:4px}
+.wb-name{font-family:'Outfit',sans-serif;font-size:26px;font-weight:800;letter-spacing:-.5px}
+.wb-member{font-size:13px;color:rgba(255,255,255,.5);margin-top:6px}
+.wb-actions{display:flex;gap:12px;margin-top:20px;flex-wrap:wrap}
+.wb-btn{padding:10px 20px;border-radius:10px;font-size:13px;font-weight:700;cursor:pointer;border:none;font-family:'DM Sans',sans-serif;transition:.2s;text-decoration:none;display:inline-flex;align-items:center;gap:8px}
+.wb-btn-solid{background:#fff;color:#1d4ed8}
+.wb-btn-solid:hover{background:#eff6ff}
+.wb-btn-ghost{background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.2)}
+.wb-btn-ghost:hover{background:rgba(255,255,255,.2)}
+
+/* Verified warning */
+.verify-banner{background:linear-gradient(135deg,#fef3c7,#fffbeb);border:1px solid #fde68a;border-radius:14px;padding:16px 20px;margin-bottom:20px;display:flex;align-items:center;gap:14px}
+.verify-banner i{font-size:20px;color:#d97706;flex-shrink:0}
+.verify-text h4{font-size:14px;font-weight:700;color:#92400e;margin-bottom:2px}
+.verify-text p{font-size:13px;color:#b45309}
+
+/* Stat Cards */
+.s-blue{--c:#1d4ed8}
+.s-green{--c:#059669}
+.s-purple{--c:#7c3aed}
+.s-gold{--c:#d97706}
+.s-red{--c:#dc2626}
+.stat-card .stat-icon{background:rgba(var(--c),0.1)}
+
+/* Balance Card */
+.balance-card{background:linear-gradient(135deg,#1d4ed8,#3b82f6);border-radius:20px;padding:28px;color:#fff;position:relative;overflow:hidden}
+.balance-card::before{content:'';position:absolute;right:-20px;bottom:-20px;width:140px;height:140px;background:rgba(255,255,255,.06);border-radius:50%}
+.balance-label{font-size:12px;color:rgba(255,255,255,.6);text-transform:uppercase;letter-spacing:1px;margin-bottom:8px}
+.balance-amount{font-family:'Outfit',sans-serif;font-size:38px;font-weight:900;letter-spacing:-1px;margin-bottom:4px}
+.balance-sub{font-size:13px;color:rgba(255,255,255,.6)}
+.balance-row{display:flex;gap:20px;margin-top:20px;padding-top:16px;border-top:1px solid rgba(255,255,255,.15)}
+.balance-item{}
+.balance-item-label{font-size:11px;color:rgba(255,255,255,.5);margin-bottom:2px;text-transform:uppercase;letter-spacing:.5px}
+.balance-item-val{font-family:'Outfit',sans-serif;font-size:16px;font-weight:700}
+
+/* Quick actions */
+.quick-actions{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:24px}
+.quick-action{background:#fff;border:1.5px solid var(--border);border-radius:var(--radius);padding:20px 16px;text-align:center;cursor:pointer;transition:.3s;text-decoration:none;display:flex;flex-direction:column;align-items:center;gap:10px}
+.quick-action:hover{border-color:#93c5fd;transform:translateY(-3px);box-shadow:var(--shadow-md)}
+.qa-icon{width:48px;height:48px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:20px}
+.qa-label{font-size:13px;font-weight:600;color:var(--navy)}
+.qa-sub{font-size:11px;color:var(--gray)}
+
+/* Eligibility bar */
+.elig-card{background:#fff;border:1px solid var(--border);border-radius:var(--radius);padding:24px}
+.elig-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.elig-label{font-size:13px;font-weight:600;color:var(--navy)}
+.elig-val{font-family:'Outfit',sans-serif;font-size:16px;font-weight:800;color:var(--blue)}
+.elig-bar{background:var(--border);border-radius:100px;height:10px;overflow:hidden;margin-bottom:8px}
+.elig-fill{height:100%;border-radius:100px;background:linear-gradient(90deg,#1d4ed8,#60a5fa);transition:.8s ease}
+.elig-info{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-top:16px}
+.elig-info-item{text-align:center;background:var(--off);border-radius:10px;padding:12px 8px}
+.elig-info-label{font-size:11px;color:var(--gray);margin-bottom:4px}
+.elig-info-val{font-family:'Outfit',sans-serif;font-size:15px;font-weight:700;color:var(--navy)}
+
+/* Transactions */
+.txn-row{display:flex;align-items:center;gap:14px;padding:12px 0;border-bottom:1px solid #f1f5f9}
+.txn-row:last-child{border-bottom:none}
+.txn-icon{width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:15px;flex-shrink:0}
+.txn-details{flex:1}
+.txn-type{font-size:13px;font-weight:600;color:var(--navy)}
+.txn-meta{font-size:11px;color:var(--gray);margin-top:2px}
+.txn-amount{font-family:'Outfit',sans-serif;font-size:15px;font-weight:700}
+.txn-amount.cr{color:var(--green)}
+.txn-amount.dr{color:var(--red)}
+
+/* Loans */
+.loan-row{background:var(--off);border-radius:12px;padding:16px;margin-bottom:12px}
+.loan-row:last-child{margin-bottom:0}
+.loan-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.loan-name{font-size:14px;font-weight:700;color:var(--navy)}
+.loan-progress-wrap{margin-bottom:8px}
+.loan-progress-label{display:flex;justify-content:space-between;font-size:12px;color:var(--gray);margin-bottom:6px}
+.loan-meta{display:flex;gap:16px}
+.loan-meta-item{font-size:12px;color:var(--gray)}
+.loan-meta-item strong{color:var(--navy)}
+
+/* Notifications */
+.notif-item{display:flex;gap:12px;padding:12px 0;border-bottom:1px solid #f1f5f9;cursor:pointer;transition:.15s}
+.notif-item:last-child{border-bottom:none}
+.notif-item:hover{background:var(--off);margin:0 -12px;padding:12px;border-radius:8px;border-bottom:none}
+.notif-dot{width:8px;height:8px;background:var(--blue);border-radius:50%;flex-shrink:0;margin-top:5px}
+.notif-dot.read{background:var(--border)}
+.notif-text{font-size:13px;color:#374151;line-height:1.5}
+.notif-time{font-size:11px;color:var(--gray);margin-top:3px}
+
+@media(max-width:900px){
+  .quick-actions{grid-template-columns:repeat(2,1fr)}
+  .elig-info{grid-template-columns:1fr 1fr}
+}
+@media(max-width:600px){
+  .quick-actions{grid-template-columns:repeat(2,1fr)}
+}
+</style>
+{% endblock %}
+
+{% block content %}
+
+<!-- Welcome Banner -->
+<div class="welcome-banner">
+  <div class="wb-greeting">Good {% if now.hour < 12 %}morning{% elif now.hour < 17 %}afternoon{% else %}evening{% endif %},</div>
+  <div class="wb-name">{{ member.full_name }}</div>
+  <div class="wb-member">Member No: {{ member.member_no }} &nbsp;|&nbsp; National ID: {{ member.national_id[:4] }}****{{ member.national_id[-2:] if member.national_id|length > 4 else '' }}</div>
+  <div class="wb-actions">
+    <a href="/savings" class="wb-btn wb-btn-solid"><i class="fa fa-piggy-bank"></i> My Savings</a>
+    <a href="/apply-loan" class="wb-btn wb-btn-ghost"><i class="fa fa-hand-holding-usd"></i> Apply Loan</a>
+    <a href="/statements" class="wb-btn wb-btn-ghost"><i class="fa fa-file-alt"></i> Statements</a>
+  </div>
+</div>
+
+<!-- Verification Warning -->
+{% if not member.is_verified %}
+<div class="verify-banner">
+  <i class="fa fa-exclamation-triangle"></i>
+  <div class="verify-text">
+    <h4>Account Pending Verification</h4>
+    <p>Your account is under review. You'll receive an SMS and email once verified. Some features are limited until then.</p>
+  </div>
+</div>
+{% endif %}
+
+<!-- Stat Cards -->
+<div class="stat-grid">
+  <div class="stat-card s-blue" style="border-top:3px solid #1d4ed8">
+    <div class="stat-icon" style="background:#eff6ff;color:#1d4ed8"><i class="fa fa-piggy-bank"></i></div>
+    <div class="stat-val" id="liveBalance">KES {{ '{:,.2f}'.format(total_savings) }}</div>
+    <div class="stat-label">Total Savings Balance</div>
+    <div class="stat-change up"><i class="fa fa-arrow-up"></i> Updated live</div>
+  </div>
+  <div class="stat-card s-purple" style="border-top:3px solid #7c3aed">
+    <div class="stat-icon" style="background:#f5f3ff;color:#7c3aed"><i class="fa fa-hand-holding-usd"></i></div>
+    <div class="stat-val">KES {{ '{:,.0f}'.format(total_loans) }}</div>
+    <div class="stat-label">Outstanding Loans</div>
+    <div class="stat-change {% if active_loans %}down{% else %}up{% endif %}"><i class="fa fa-info-circle"></i> {{ active_loans|length }} active loan{{ 's' if active_loans|length != 1 else '' }}</div>
+  </div>
+  <div class="stat-card s-green" style="border-top:3px solid #059669">
+    <div class="stat-icon" style="background:#ecfdf5;color:#059669"><i class="fa fa-chart-line"></i></div>
+    <div class="stat-val">KES {{ '{:,.0f}'.format(eligibility.available) }}</div>
+    <div class="stat-label">Loan Eligibility</div>
+    <div class="stat-change up"><i class="fa fa-arrow-up"></i> {{ eligibility.max_eligible | round(0) | int | string }} max</div>
+  </div>
+  <div class="stat-card s-gold" style="border-top:3px solid #d97706">
+    <div class="stat-icon" style="background:#fffbeb;color:#d97706"><i class="fa fa-exchange-alt"></i></div>
+    <div class="stat-val">{{ recent|length }}</div>
+    <div class="stat-label">Recent Transactions</div>
+    <div class="stat-change up"><i class="fa fa-clock"></i> Last 30 days</div>
+  </div>
+</div>
+
+<!-- Quick Actions -->
+<div class="quick-actions">
+  <a href="/savings" class="quick-action">
+    <div class="qa-icon" style="background:#eff6ff;color:#1d4ed8"><i class="fa fa-plus-circle"></i></div>
+    <div class="qa-label">Deposit</div>
+    <div class="qa-sub">Add to savings</div>
+  </a>
+  <a href="/apply-loan" class="quick-action">
+    <div class="qa-icon" style="background:#f5f3ff;color:#7c3aed"><i class="fa fa-hand-holding-usd"></i></div>
+    <div class="qa-label">Apply Loan</div>
+    <div class="qa-sub">Get quick funds</div>
+  </a>
+  <a href="/loans" class="quick-action">
+    <div class="qa-icon" style="background:#ecfdf5;color:#059669"><i class="fa fa-repeat"></i></div>
+    <div class="qa-label">Repay Loan</div>
+    <div class="qa-sub">Make a payment</div>
+  </a>
+  <a href="/statements?format=download" class="quick-action">
+    <div class="qa-icon" style="background:#fffbeb;color:#d97706"><i class="fa fa-download"></i></div>
+    <div class="qa-label">Statement</div>
+    <div class="qa-sub">Download CSV</div>
+  </a>
+</div>
+
+<!-- Main Grid -->
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-bottom:24px">
+
+  <!-- Recent Transactions -->
+  <div class="card">
+    <div class="card-title">
+      <i class="fa fa-exchange-alt"></i> Recent Transactions
+      <a href="/statements" style="margin-left:auto;font-size:12px;color:var(--blue);text-decoration:none;font-weight:600">View all →</a>
+    </div>
+    {% if recent %}
+    {% for t in recent %}
+    <div class="txn-row">
+      <div class="txn-icon" style="background:{% if t.transaction_type=='deposit' %}#ecfdf5;color:#059669{% elif t.transaction_type=='withdrawal' %}#fef2f2;color:#dc2626{% else %}#eff6ff;color:#1d4ed8{% endif %}">
+        <i class="fa {% if t.transaction_type=='deposit' %}fa-arrow-down{% elif t.transaction_type=='withdrawal' %}fa-arrow-up{% else %}fa-repeat{% endif %}"></i>
+      </div>
+      <div class="txn-details">
+        <div class="txn-type">{{ t.transaction_type.replace('_',' ').title() }}</div>
+        <div class="txn-meta">{{ t.txn_ref }} &nbsp;·&nbsp; {{ t.created_at[:16] }}</div>
+      </div>
+      <div class="txn-amount {% if t.transaction_type=='deposit' %}cr{% else %}dr{% endif %}">
+        {{ '+' if t.transaction_type=='deposit' else '-' }}KES {{ '{:,.0f}'.format(t.amount) }}
+      </div>
+    </div>
+    {% endfor %}
+    {% else %}
+    <div class="empty-state">
+      <div class="empty-icon">📭</div>
+      <div class="empty-title">No transactions yet</div>
+      <div class="empty-sub">Make your first deposit to get started</div>
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- Active Loans -->
+  <div class="card">
+    <div class="card-title">
+      <i class="fa fa-hand-holding-usd"></i> Active Loans
+      <a href="/loans" style="margin-left:auto;font-size:12px;color:var(--blue);text-decoration:none;font-weight:600">View all →</a>
+    </div>
+    {% if active_loans %}
+    {% for loan in active_loans %}
+    <div class="loan-row">
+      <div class="loan-header">
+        <div>
+          <div class="loan-name">{{ loan.product_name }}</div>
+          <div style="font-size:11px;color:var(--gray)">Ref: {{ loan.application_no }}</div>
+        </div>
+        <span class="badge badge-info">Active</span>
+      </div>
+      <div class="loan-progress-wrap">
+        <div class="loan-progress-label">
+          <span>Paid: KES {{ '{:,.0f}'.format(loan.amount_paid) }}</span>
+          <span>Total: KES {{ '{:,.0f}'.format(loan.total_amount) }}</span>
+        </div>
+        <div class="elig-bar">
+          <div class="elig-fill" style="width:{{ ((loan.amount_paid / loan.total_amount) * 100)|round|int if loan.total_amount > 0 else 0 }}%"></div>
+        </div>
+      </div>
+      <div class="loan-meta">
+        <div class="loan-meta-item">Balance: <strong>KES {{ '{:,.0f}'.format(loan.outstanding) }}</strong></div>
+        <div class="loan-meta-item">Due: <strong>{{ loan.next_payment_date or 'N/A' }}</strong></div>
+        <div class="loan-meta-item">Rate: <strong>{{ loan.interest_rate }}%</strong></div>
+      </div>
+    </div>
+    {% endfor %}
+    {% else %}
+    <div class="empty-state">
+      <div class="empty-icon">🎉</div>
+      <div class="empty-title">No active loans</div>
+      <div class="empty-sub"><a href="/apply-loan" style="color:var(--blue)">Apply for a loan</a> to get started</div>
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Bottom Grid -->
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:24px">
+
+  <!-- Loan Eligibility -->
+  <div class="elig-card">
+    <div class="card-title"><i class="fa fa-chart-bar"></i> Loan Eligibility</div>
+    <div class="elig-row">
+      <div class="elig-label">Available Credit</div>
+      <div class="elig-val">KES {{ '{:,.0f}'.format(eligibility.available) }}</div>
+    </div>
+    <div class="elig-bar">
+      {% set pct = ((eligibility.total_savings / eligibility.max_eligible * 100) if eligibility.max_eligible > 0 else 0)|round|int %}
+      <div class="elig-fill" style="width:{{ [pct,100]|min }}%"></div>
+    </div>
+    <div style="font-size:12px;color:var(--gray);margin-bottom:16px">
+      Savings fund {{ pct }}% of your max eligible limit
+    </div>
+    <div class="elig-info">
+      <div class="elig-info-item">
+        <div class="elig-info-label">Savings</div>
+        <div class="elig-info-val">{{ '{:,.0f}'.format(eligibility.total_savings) }}</div>
+      </div>
+      <div class="elig-info-item">
+        <div class="elig-info-label">Max Eligible</div>
+        <div class="elig-info-val">{{ '{:,.0f}'.format(eligibility.max_eligible) }}</div>
+      </div>
+      <div class="elig-info-item">
+        <div class="elig-info-label">Outstanding</div>
+        <div class="elig-info-val">{{ '{:,.0f}'.format(eligibility.outstanding_loans) }}</div>
+      </div>
+    </div>
+    {% if not eligibility.qualifies %}
+    <div class="alert alert-warning" style="margin-top:16px;margin-bottom:0">
+      <i class="fa fa-exclamation-triangle"></i>
+      <span>You need at least KES {{ '{:,.0f}'.format(eligibility.min_savings_required) }} to qualify for loans.</span>
+    </div>
+    {% endif %}
+    <a href="/apply-loan" class="btn btn-primary" style="width:100%;justify-content:center;margin-top:16px">
+      <i class="fa fa-plus"></i> Apply for Loan
+    </a>
+  </div>
+
+  <!-- Notifications -->
+  <div class="card">
+    <div class="card-title">
+      <i class="fa fa-bell"></i> Recent Notifications
+      <a href="/notifications" style="margin-left:auto;font-size:12px;color:var(--blue);text-decoration:none;font-weight:600">View all →</a>
+    </div>
+    {% if notifications %}
+    {% for n in notifications %}
+    <div class="notif-item">
+      <div class="notif-dot {% if n.is_read %}read{% endif %}"></div>
+      <div>
+        <div class="notif-text">{{ n.title }}</div>
+        <div style="font-size:12px;color:var(--gray);margin-top:2px">{{ n.message[:80] }}{% if n.message|length > 80 %}...{% endif %}</div>
+        <div class="notif-time"><i class="fa fa-clock"></i> {{ n.created_at[:16] }}</div>
+      </div>
+    </div>
+    {% endfor %}
+    {% else %}
+    <div class="empty-state" style="padding:30px">
+      <div class="empty-icon">🔔</div>
+      <div class="empty-title">No notifications</div>
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+// Real-time balance update
+setInterval(async () => {
+  try {
+    const r = await fetch('/api/stats/realtime');
+    const d = await r.json();
+    const el = document.getElementById('liveBalance');
+    if(el) el.textContent = 'KES ' + parseFloat(d.savings).toLocaleString('en-KE',{minimumFractionDigits:2,maximumFractionDigits:2});
+  } catch(e){}
+}, 15000);
+</script>
+{% endblock %}

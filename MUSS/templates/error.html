@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Error {{ code }} – MUSS SACCO</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Plus Jakarta Sans',sans-serif;background:linear-gradient(160deg,#04122a,#1a56db);min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;text-align:center}
+.box{background:#fff;border-radius:20px;padding:48px 36px;max-width:420px;width:100%;box-shadow:0 32px 80px rgba(0,0,0,.4)}
+.code{font-size:80px;font-weight:900;color:#e2e8f0;line-height:1}
+h2{font-size:22px;font-weight:800;color:#0a1628;margin:12px 0 8px}
+p{font-size:14px;color:#64748b;line-height:1.6;margin-bottom:24px}
+.btn{display:inline-flex;align-items:center;gap:8px;background:linear-gradient(135deg,#1d4ed8,#2563eb);color:#fff;padding:12px 24px;border-radius:10px;text-decoration:none;font-weight:700;font-size:14px}
+</style>
+</head>
+<body>
+<div class="box">
+  <div class="code">{{ code }}</div>
+  <h2>{% if code == 404 %}Page Not Found{% else %}Something went wrong{% endif %}</h2>
+  <p>{{ message or 'The page you are looking for does not exist or has been moved.' }}</p>
+  <a href="{{ url_for('index') }}" class="btn">← Go Home</a>
+</div>
+</body>
+</html>

@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MUSS SACCO – Member & Admin Portal</title>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800;900&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: linear-gradient(160deg, #040e24 0%, #0a1e44 45%, #1040a0 100%);
+    min-height: 100vh;
+    color: #fff;
+    position: relative;
+    overflow-x: hidden;
+  }
+  /* decorative orbs (original style) */
+  body::before {
+    content: '';
+    position: absolute;
+    width: 420px;
+    height: 420px;
+    border-radius: 50%;
+    border: 1px solid rgba(255,255,255,.06);
+    bottom: -100px;
+    right: -120px;
+    pointer-events: none;
+    z-index: 0;
+  }
+  body::after {
+    content: '';
+    position: absolute;
+    width: 260px;
+    height: 260px;
+    border-radius: 50%;
+    border: 1px solid rgba(255,255,255,.04);
+    top: -60px;
+    left: -60px;
+    pointer-events: none;
+    z-index: 0;
+  }
+  .container {
+    max-width: 1280px;
+    margin: 0 auto;
+    padding: 0 5%;
+    position: relative;
+    z-index: 1;
+  }
+  /* NAVIGATION */
+  nav {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 20px 0;
+    flex-wrap: wrap;
+    gap: 16px;
+  }
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .logo-icon {
+    width: 50px;
+    height: 50px;
+    background: linear-gradient(135deg, #1d4ed8, #3b82f6);
+    border-radius: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 6px 18px rgba(29,78,216,0.5);
+    flex-shrink: 0;
+  }
+  .logo-text {
+    font-family: 'Outfit', sans-serif;
+    font-weight: 800;
+    font-size: 1.5rem;
+    color: #fff;
+    letter-spacing: -0.5px;
+    line-height: 1.1;
+  }
+  .logo-text span { color: #60a5fa; }
+  .logo-sub {
+    font-size: 0.62rem;
+    font-weight: 500;
+    color: rgba(255,255,255,0.6);
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    margin-top: 1px;
+  }
+  .nav-buttons {
+    display: flex;
+    gap: 12px;
+  }
+  .btn-outline {
+    border: 1.5px solid rgba(255,255,255,0.25);
+    background: transparent;
+    padding: 10px 24px;
+    border-radius: 40px;
+    color: #fff;
+    font-weight: 600;
+    font-size: 0.9rem;
+    transition: all 0.2s;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .btn-outline:hover {
+    background: rgba(255,255,255,0.1);
+    border-color: rgba(255,255,255,0.5);
+  }
+  .btn-primary {
+    background: linear-gradient(135deg, #1d4ed8, #3b82f6);
+    border: none;
+    padding: 10px 24px;
+    border-radius: 40px;
+    color: #fff;
+    font-weight: 700;
+    font-size: 0.9rem;
+    transition: all 0.2s;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    box-shadow: 0 4px 12px rgba(29,78,216,0.4);
+  }
+  .btn-primary:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 20px rgba(29,78,216,0.6);
+  }
+
+  /* HERO SECTION */
+  .hero {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    padding: 60px 0 40px;
+  }
+  .hero-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(29,78,216,0.2);
+    border: 1px solid rgba(59,130,246,0.4);
+    border-radius: 100px;
+    padding: 6px 16px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: #93c5fd;
+    margin-bottom: 24px;
+  }
+  .live-dot {
+    width: 8px;
+    height: 8px;
+    background: #34d399;
+    border-radius: 50%;
+    animation: pulse 2s infinite;
+  }
+  @keyframes pulse {
+    0%,100% { opacity: 1; }
+    50% { opacity: 0.4; }
+  }
+  h1 {
+    font-family: 'Outfit', sans-serif;
+    font-size: clamp(2.2rem, 6vw, 4rem);
+    font-weight: 900;
+    line-height: 1.1;
+    letter-spacing: -1.5px;
+    margin-bottom: 20px;
+  }
+  h1 em {
+    font-style: normal;
+    background: linear-gradient(135deg, #60a5fa, #a5f3fc);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  .hero-sub {
+    font-size: 1.1rem;
+    color: rgba(255,255,255,0.7);
+    max-width: 600px;
+    margin: 0 auto 32px;
+    line-height: 1.6;
+  }
+  .hero-buttons {
+    display: flex;
+    gap: 16px;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+  .btn-large {
+    padding: 14px 32px;
+    font-size: 1rem;
+    border-radius: 50px;
+  }
+
+  /* STATS CARDS */
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 24px;
+    margin: 50px 0 60px;
+  }
+  .stat-card {
+    background: rgba(255,255,255,0.05);
+    backdrop-filter: blur(8px);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 28px;
+    padding: 28px 20px;
+    text-align: center;
+    transition: transform 0.2s;
+  }
+  .stat-card:hover {
+    transform: translateY(-4px);
+    background: rgba(255,255,255,0.08);
+  }
+  .stat-value {
+    font-family: 'Outfit', sans-serif;
+    font-size: 2.5rem;
+    font-weight: 800;
+    color: #fff;
+    line-height: 1;
+    margin-bottom: 8px;
+  }
+  .stat-label {
+    font-size: 0.85rem;
+    color: rgba(255,255,255,0.6);
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+  }
+
+  /* FEATURES (ONLY 3 ESSENTIAL) */
+  .features {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 30px;
+    margin: 40px 0 60px;
+  }
+  .feature {
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 24px;
+    padding: 28px 24px;
+    transition: all 0.2s;
+  }
+  .feature:hover {
+    background: rgba(255,255,255,0.07);
+    border-color: rgba(59,130,246,0.4);
+  }
+  .feature-icon {
+    font-size: 2rem;
+    margin-bottom: 20px;
+  }
+  .feature h3 {
+    font-family: 'Outfit', sans-serif;
+    font-size: 1.3rem;
+    font-weight: 700;
+    margin-bottom: 12px;
+  }
+  .feature p {
+    color: rgba(255,255,255,0.65);
+    line-height: 1.6;
+    font-size: 0.9rem;
+  }
+
+  /* FOOTER */
+  footer {
+    border-top: 1px solid rgba(255,255,255,0.08);
+    padding: 40px 0 30px;
+    margin-top: 40px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 20px;
+    font-size: 0.8rem;
+    color: rgba(255,255,255,0.5);
+  }
+  .footer-links {
+    display: flex;
+    gap: 24px;
+  }
+  .footer-links a {
+    color: rgba(255,255,255,0.6);
+    text-decoration: none;
+    transition: color 0.2s;
+  }
+  .footer-links a:hover {
+    color: #60a5fa;
+  }
+  .reg-badge {
+    background: rgba(16,185,129,0.15);
+    border: 1px solid rgba(52,211,153,0.3);
+    border-radius: 40px;
+    padding: 6px 14px;
+    font-size: 0.7rem;
+    font-weight: 600;
+    color: #34d399;
+  }
+
+  /* flash messages (optional) */
+  .flash-wrap {
+    position: fixed;
+    top: 20px;
+    right: 20px;
+    z-index: 999;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .flash-item {
+    background: #fff;
+    border-radius: 12px;
+    padding: 12px 18px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    box-shadow: 0 8px 20px rgba(0,0,0,0.15);
+    border-left: 4px solid;
+    font-size: 0.85rem;
+    color: #0f172a;
+    animation: slideIn 0.3s ease;
+  }
+  @keyframes slideIn {
+    from { transform: translateX(100%); opacity: 0; }
+    to { transform: none; opacity: 1; }
+  }
+  .flash-item.success { border-color: #10b981; }
+  .flash-item.danger { border-color: #ef4444; }
+
+  @media (max-width: 768px) {
+    .hero-buttons { flex-direction: column; align-items: stretch; }
+    .btn-large { text-align: center; justify-content: center; }
+    footer { flex-direction: column; text-align: center; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Flash messages (Flask compatible) -->
+{% with messages = get_flashed_messages(with_categories=true) %}
+{% if messages %}
+<div class="flash-wrap">
+  {% for cat, msg in messages %}
+  <div class="flash-item {{ cat }}">
+    <i class="fa {% if cat=='success' %}fa-check-circle{% elif cat=='danger' %}fa-exclamation-circle{% else %}fa-info-circle{% endif %}"></i>
+    <span>{{ msg }}</span>
+    <button onclick="this.parentElement.remove()" style="background:none;border:none;margin-left:auto;cursor:pointer;">×</button>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+{% endwith %}
+
+<div class="container">
+  <!-- Navigation -->
+  <nav>
+    <div class="logo">
+      <div class="logo-icon">
+        <svg width="30" height="30" viewBox="0 0 30 30" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <!-- Shield outline -->
+          <path d="M15 2L4 7v8c0 6.55 4.68 12.68 11 14 6.32-1.32 11-7.45 11-14V7L15 2z"
+                fill="rgba(255,255,255,0.15)" stroke="rgba(255,255,255,0.8)" stroke-width="1.5" stroke-linejoin="round"/>
+          <!-- Coin/savings symbol inside shield -->
+          <circle cx="15" cy="14" r="5.5" fill="rgba(255,255,255,0.2)" stroke="white" stroke-width="1.2"/>
+          <!-- KES / coin lines -->
+          <text x="15" y="17.5" text-anchor="middle" font-family="Outfit,sans-serif" font-weight="800"
+                font-size="6.5" fill="white">KES</text>
+        </svg>
+      </div>
+      <div>
+        <div class="logo-text">MUSS<span>SACCO</span></div>
+        <div class="logo-sub">Machakos University · Est. 2020</div>
+      </div>
+    </div>
+    <div class="nav-buttons">
+      <a href="/login" class="btn-outline"><i class="fa fa-sign-in-alt"></i> Member Login</a>
+      <a href="/login" class="btn-outline"><i class="fa fa-shield-alt"></i> Admin</a>
+      {% if settings.get('registration_open','1') == '1' %}
+      <a href="/register" class="btn-primary"><i class="fa fa-user-plus"></i> Register</a>
+      {% endif %}
+    </div>
+  </nav>
+
+  <!-- Hero -->
+  <div class="hero">
+    <div class="hero-badge">
+      <span class="live-dot"></span> Officially Registered SACCO
+    </div>
+    <h1>Save Smart.<br>Borrow <em>Wisely</em>.<br>Grow Together.</h1>
+    <p class="hero-sub">
+      Kenya’s trusted university SACCO — instant M-Pesa deposits, flexible loans,
+      and real‑time financial management for the Machakos University community.
+    </p>
+    <div class="hero-buttons">
+      {% if settings.get('registration_open','1') == '1' %}
+      <a href="/register" class="btn-primary btn-large"><i class="fa fa-user-plus"></i> Open Free Account</a>
+      {% endif %}
+      <a href="/login" class="btn-outline btn-large"><i class="fa fa-arrow-right-to-bracket"></i> Member Login</a>
+    </div>
+  </div>
+
+  <!-- Live Stats (dynamic via JS) -->
+  <div class="stats-grid" id="statsGrid">
+    <div class="stat-card">
+      <div class="stat-value" id="statMembers">—</div>
+      <div class="stat-label">Active Members</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-value" id="statSavings">—</div>
+      <div class="stat-label">Total Savings (KES)</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-value" id="statLoans">—</div>
+      <div class="stat-label">Active Loans</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-value">{{ settings.get('savings_interest_rate','5') }}%</div>
+      <div class="stat-label">Savings Interest p.a.</div>
+    </div>
+  </div>
+
+  <!-- Core Features (only essential) -->
+  <div class="features">
+    <div class="feature">
+      <div class="feature-icon">💰</div>
+      <h3>Smart Savings</h3>
+      <p>Earn {{ settings.get('savings_interest_rate','5') }}% annual interest. Set goals and watch your money grow.</p>
+    </div>
+    <div class="feature">
+      <div class="feature-icon">🏦</div>
+      <h3>Affordable Loans</h3>
+      <p>Access funds from {{ settings.get('loan_interest_rate','12') }}% p.a. Borrow up to {{ settings.get('max_loan_multiplier','3') }}× your savings.</p>
+    </div>
+    <div class="feature">
+      <div class="feature-icon">📱</div>
+      <h3>M-Pesa Integration</h3>
+      <p>Deposit and repay instantly via Paybill <strong>{{ settings.get('paybill_number','123456') }}</strong>. 24/7 access.</p>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <footer>
+    <div>&copy; {{ current_year }} {{ settings.get('sacco_name','MUSS SACCO') }}. All rights reserved.</div>
+    <div class="footer-links">
+      <a href="/login">Member Login</a>
+      <a href="/login">Admin Login</a>
+      <a href="/register">Register</a>
+      <a href="mailto:{{ settings.get('sacco_email','info@muss.co.ke') }}">Contact</a>
+    </div>
+    <div class="reg-badge"><i class="fa fa-shield-alt"></i> SASRA Regulated</div>
+  </footer>
+</div>
+
+<script>
+  // Format numbers
+  function formatKES(n) {
+    if (n >= 1e9) return (n / 1e9).toFixed(1) + 'B';
+    if (n >= 1e6) return (n / 1e6).toFixed(1) + 'M';
+    if (n >= 1e3) return (n / 1e3).toFixed(0) + 'K';
+    return n.toString();
+  }
+
+  async function loadPublicStats() {
+    try {
+      const res = await fetch('/api/public/stats');
+      if (!res.ok) throw new Error();
+      const data = await res.json();
+      const members = data.total_members || 0;
+      const savings = data.total_savings || 0;
+      const loans = data.active_loans || 0;
+
+      const membersEl = document.getElementById('statMembers');
+      const savingsEl = document.getElementById('statSavings');
+      const loansEl = document.getElementById('statLoans');
+
+      // simple counter animation
+      const animate = (el, target, suffix = '') => {
+        const start = 0, duration = 1200;
+        const startTime = performance.now();
+        const update = (now) => {
+          const elapsed = now - startTime;
+          let progress = Math.min(1, elapsed / duration);
+          const val = Math.floor(target * progress);
+          el.textContent = (target > 999 ? formatKES(val) : val.toLocaleString()) + suffix;
+          if (progress < 1) requestAnimationFrame(update);
+          else el.textContent = (target > 999 ? formatKES(target) : target.toLocaleString()) + suffix;
+        };
+        requestAnimationFrame(update);
+      };
+      animate(membersEl, members, '+');
+      animate(savingsEl, savings, '');
+      animate(loansEl, loans, '');
+    } catch (e) {
+      document.getElementById('statMembers').textContent = '—';
+      document.getElementById('statSavings').textContent = '—';
+      document.getElementById('statLoans').textContent = '—';
+    }
+  }
+
+  // Auto-dismiss flash messages after 4 sec
+  setTimeout(() => {
+    document.querySelectorAll('.flash-item').forEach(el => el.remove());
+  }, 4500);
+
+  loadPublicStats();
+</script>
+</body>
+</html>

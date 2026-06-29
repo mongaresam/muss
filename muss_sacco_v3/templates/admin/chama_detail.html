@@ -1,0 +1,182 @@
+{% extends "base.html" %}
+{% block title %}{{ chama.name }} – Admin{% endblock %}
+{% block page_title %}{{ chama.name }}{% endblock %}
+{% block page_sub %}Admin view · {{ chama.chama_code }}{% endblock %}
+
+{% block content %}
+<!-- Header -->
+<div style="background:linear-gradient(135deg,#0f766e,#0d9488);border-radius:20px;padding:28px 32px;color:#fff;margin-bottom:24px;display:flex;justify-content:space-between;align-items:center">
+  <div>
+    <div style="font-size:11px;color:rgba(255,255,255,.6)">Chama Code</div>
+    <div style="font-family:'Outfit',sans-serif;font-size:22px;font-weight:800;letter-spacing:2px">{{ chama.chama_code }}</div>
+    <div style="color:rgba(255,255,255,.7);margin-top:4px;font-size:13px">Creator: {{ chama.creator_name }}</div>
+  </div>
+  <div style="text-align:right">
+    <div style="font-size:13px;color:rgba(255,255,255,.7)">Wallet Balance</div>
+    <div style="font-family:'Outfit',sans-serif;font-size:28px;font-weight:900">KES {{ "{:,.2f}".format(chama.wallet_balance or 0) }}</div>
+  </div>
+</div>
+
+<!-- Status Control -->
+<div class="card" style="margin-bottom:20px;border-color:var(--gold)">
+  <div class="card-title"><i class="fa fa-sliders" style="color:var(--gold)"></i> Admin Controls</div>
+  <form method="POST" action="/admin/chamas/{{ chama.chama_id }}/status" style="display:flex;gap:12px;align-items:center">
+    <select name="status" class="form-control" style="max-width:200px">
+      <option value="active" {% if chama.status=='active' %}selected{% endif %}>Active</option>
+      <option value="suspended" {% if chama.status=='suspended' %}selected{% endif %}>Suspended</option>
+      <option value="closed" {% if chama.status=='closed' %}selected{% endif %}>Closed</option>
+    </select>
+    <button class="btn btn-warning btn-sm"><i class="fa fa-save"></i> Update Status</button>
+  </form>
+</div>
+
+<!-- Tabs -->
+<div class="tabs">
+  <button class="tab active" onclick="switchTab('members',this)"><i class="fa fa-users"></i> Members ({{ members|length }})</button>
+  <button class="tab" onclick="switchTab('contribs',this)"><i class="fa fa-wallet"></i> Contributions</button>
+  <button class="tab" onclick="switchTab('loans',this)"><i class="fa fa-coins"></i> Loans ({{ loans|length }})</button>
+  <button class="tab" onclick="switchTab('payouts',this)"><i class="fa fa-rotate"></i> Payouts</button>
+  <button class="tab" onclick="switchTab('ledger',this)"><i class="fa fa-list-ul"></i> Ledger</button>
+</div>
+
+<div id="tab-members" class="tab-content active">
+  <div class="card">
+    <div class="card-title"><i class="fa fa-users" style="color:var(--teal)"></i> Members</div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>#</th><th>Name</th><th>Member No</th><th>Phone</th><th>Role</th><th>Payout Order</th><th>Joined</th></tr></thead>
+        <tbody>
+        {% for m in members %}
+        <tr>
+          <td>{{ loop.index }}</td>
+          <td><strong>{{ m.full_name }}</strong></td>
+          <td><code style="font-size:11px">{{ m.member_no }}</code></td>
+          <td>{{ m.phone }}</td>
+          <td><span class="badge {% if m.role=='admin' %}badge-warning{% elif m.role=='treasurer' %}badge-purple{% elif m.role=='secretary' %}badge-info{% else %}badge-success{% endif %}">{{ m.role|capitalize }}</span></td>
+          <td style="text-align:center;font-weight:700">{{ m.payout_order }}</td>
+          <td style="font-size:12px">{{ m.joined_at[:10] if m.joined_at else '—' }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="7" style="text-align:center;padding:30px;color:var(--gray)">No members</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<div id="tab-contribs" class="tab-content">
+  <div class="card">
+    <div class="card-title"><i class="fa fa-wallet" style="color:var(--teal)"></i> Contributions</div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Ref</th><th>Member</th><th>Amount</th><th>Cycle</th><th>Method</th><th>Status</th><th>Date</th></tr></thead>
+        <tbody>
+        {% for c in contributions %}
+        <tr>
+          <td><code style="font-size:11px">{{ c.contrib_ref }}</code></td>
+          <td>{{ c.full_name }}</td>
+          <td>KES {{ "{:,.2f}".format(c.amount) }}</td>
+          <td>{{ c.cycle_month }}</td>
+          <td><span class="badge badge-info">{{ (c.payment_method or 'cash')|upper }}</span></td>
+          <td><span class="badge {% if c.status=='completed' %}badge-success{% elif c.status=='pending' %}badge-warning{% else %}badge-danger{% endif %}">{{ c.status }}</span></td>
+          <td style="font-size:12px">{{ c.created_at[:16] }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="7" style="text-align:center;padding:30px;color:var(--gray)">No contributions yet</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<div id="tab-loans" class="tab-content">
+  <div class="card">
+    <div class="card-title"><i class="fa fa-coins" style="color:var(--blue)"></i> Group Loans</div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Ref</th><th>Member</th><th>Amount</th><th>Outstanding</th><th>Rate</th><th>Term</th><th>Status</th><th>Date</th></tr></thead>
+        <tbody>
+        {% for l in loans %}
+        <tr>
+          <td><code style="font-size:11px">{{ l.loan_ref }}</code></td>
+          <td>{{ l.full_name }}</td>
+          <td>KES {{ "{:,.2f}".format(l.amount) }}</td>
+          <td style="font-weight:700;color:{% if l.outstanding > 0 %}var(--red){% else %}var(--green){% endif %}">KES {{ "{:,.2f}".format(l.outstanding) }}</td>
+          <td>{{ l.interest_rate }}%</td>
+          <td>{{ l.term_months }} mo</td>
+          <td><span class="badge {% if l.status=='active' %}badge-success{% elif l.status=='pending' %}badge-warning{% elif l.status=='paid' %}badge-info{% elif l.status=='rejected' %}badge-danger{% else %}badge-gray{% endif %}">{{ l.status }}</span></td>
+          <td style="font-size:12px">{{ l.created_at[:10] }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="8" style="text-align:center;padding:30px;color:var(--gray)">No loans yet</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<div id="tab-payouts" class="tab-content">
+  <div class="card">
+    <div class="card-title"><i class="fa fa-rotate" style="color:var(--gold)"></i> Merry-Go-Round Payouts</div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Cycle</th><th>Member</th><th>Amount</th><th>Phone</th><th>Status</th><th>M-Pesa Code</th><th>Date</th></tr></thead>
+        <tbody>
+        {% for p in payouts %}
+        <tr>
+          <td style="font-weight:700">#{{ p.cycle_number }}</td>
+          <td>{{ p.full_name }}</td>
+          <td>KES {{ "{:,.2f}".format(p.amount) }}</td>
+          <td>{{ p.phone or '—' }}</td>
+          <td><span class="badge {% if p.status=='completed' %}badge-success{% elif p.status=='pending' %}badge-warning{% elif p.status=='failed' %}badge-danger{% elif p.status=='skipped' %}badge-gray{% else %}badge-info{% endif %}">{{ p.status }}</span></td>
+          <td><code style="font-size:11px">{{ p.mpesa_code or '—' }}</code></td>
+          <td style="font-size:12px">{{ p.created_at[:10] }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="7" style="text-align:center;padding:30px;color:var(--gray)">No payouts configured</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<div id="tab-ledger" class="tab-content">
+  <div class="card">
+    <div class="card-title"><i class="fa fa-list-ul"></i> Double-Entry Ledger</div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Type</th><th>Category</th><th>Amount (KES)</th><th>Balance After</th><th>Description</th><th>Date</th></tr></thead>
+        <tbody>
+        {% for e in ledger %}
+        <tr>
+          <td><span class="badge {% if e.entry_type=='credit' %}badge-success{% else %}badge-danger{% endif %}">{{ e.entry_type|upper }}</span></td>
+          <td>{{ e.category|replace('_',' ')|title }}</td>
+          <td style="font-weight:700;color:{% if e.entry_type=='credit' %}var(--green){% else %}var(--red){% endif %}">{{ "{:,.2f}".format(e.amount) }}</td>
+          <td>{{ "{:,.2f}".format(e.balance_after) }}</td>
+          <td style="font-size:12px">{{ e.description or '—' }}</td>
+          <td style="font-size:12px">{{ e.created_at[:16] }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="6" style="text-align:center;padding:30px;color:var(--gray)">No ledger entries</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+{% block scripts %}
+<script>
+function switchTab(name,btn){
+  document.querySelectorAll('.tab-content').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('tab-'+name).classList.add('active');
+  btn.classList.add('active');
+}
+</script>
+{% endblock %}

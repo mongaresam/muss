@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}My Chama Contributions – MUSS SACCO{% endblock %}
+{% block page_title %}Chama Contributions{% endblock %}
+{% block page_sub %}All group savings contributions across your Chamas{% endblock %}
+
+{% block content %}
+<div class="card">
+  <div class="card-title"><i class="fa fa-wallet" style="color:var(--teal)"></i> All My Contributions</div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Reference</th><th>Chama</th><th>Amount</th><th>Cycle</th>
+          <th>Method</th><th>Status</th><th>Date</th>
+        </tr>
+      </thead>
+      <tbody>
+      {% for c in contributions %}
+      <tr>
+        <td><code style="font-size:11px;background:var(--off);padding:2px 6px;border-radius:4px">{{ c.contrib_ref }}</code></td>
+        <td><strong>{{ c.chama_name }}</strong></td>
+        <td><strong>KES {{ "{:,.2f}".format(c.amount) }}</strong></td>
+        <td>{{ c.cycle_month }}</td>
+        <td><span class="badge badge-info">{{ (c.payment_method or 'cash')|upper }}</span></td>
+        <td>
+          <span class="badge {% if c.status=='completed' %}badge-success{% elif c.status=='pending' %}badge-warning{% else %}badge-danger{% endif %}">
+            {{ c.status|capitalize }}
+          </span>
+        </td>
+        <td style="font-size:12px;color:var(--gray)">{{ c.created_at[:16] }}</td>
+      </tr>
+      {% else %}
+      <tr>
+        <td colspan="7">
+          <div class="empty-state">
+            <div class="empty-icon"><i class="fa fa-wallet"></i></div>
+            <div class="empty-title">No Contributions Yet</div>
+            <p class="empty-sub">Join a Chama and make your first contribution.</p>
+          </div>
+        </td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

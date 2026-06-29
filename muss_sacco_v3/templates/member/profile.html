@@ -1,0 +1,543 @@
+{% extends "base.html" %}
+{% block title %}My Profile – MUSS SACCO{% endblock %}
+{% block page_title %}My Profile{% endblock %}
+{% block page_sub %}Manage your personal information & security{% endblock %}
+
+{% block extra_head %}
+<style>
+.profile-header{background:linear-gradient(135deg,#0a1628,#1d4ed8);border-radius:20px;padding:28px 32px;color:#fff;margin-bottom:24px;display:flex;align-items:center;gap:24px;position:relative;overflow:hidden}
+.profile-header::before{content:'';position:absolute;right:-40px;top:-40px;width:200px;height:200px;background:rgba(255,255,255,.04);border-radius:50%}
+.ph-avatar{width:80px;height:80px;border-radius:20px;background:rgba(255,255,255,.12);border:3px solid rgba(255,255,255,.2);display:flex;align-items:center;justify-content:center;font-family:'Outfit',sans-serif;font-size:32px;font-weight:900;color:#fff;flex-shrink:0;position:relative;overflow:hidden;cursor:pointer}
+.ph-avatar img{width:100%;height:100%;object-fit:cover;position:absolute;inset:0}
+.ph-avatar-overlay{position:absolute;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;opacity:0;transition:.2s}
+.ph-avatar:hover .ph-avatar-overlay{opacity:1}
+.ph-info{}
+.ph-name{font-family:'Outfit',sans-serif;font-size:24px;font-weight:800;margin-bottom:4px}
+.ph-no{font-size:13px;color:rgba(255,255,255,.6)}
+.ph-badges{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.ph-badge{padding:4px 12px;border-radius:100px;font-size:11px;font-weight:700}
+.ph-badge.verified{background:rgba(16,185,129,.2);color:#34d399;border:1px solid rgba(52,211,153,.3)}
+.ph-badge.unverified{background:rgba(245,158,11,.2);color:#fbbf24;border:1px solid rgba(251,191,36,.3)}
+.ph-badge.active{background:rgba(59,130,246,.2);color:#93c5fd;border:1px solid rgba(147,197,253,.3)}
+.ph-badge.tfa{background:rgba(124,58,237,.2);color:#c4b5fd;border:1px solid rgba(196,181,253,.3)}
+
+/* Profile Nav */
+.profile-nav{display:flex;gap:4px;background:var(--off);padding:4px;border-radius:12px;margin-bottom:24px;overflow-x:auto}
+.profile-nav-btn{padding:9px 20px;border-radius:9px;font-size:13px;font-weight:600;color:var(--gray);cursor:pointer;border:none;background:none;transition:.2s;white-space:nowrap;display:flex;align-items:center;gap:7px}
+.profile-nav-btn.active{background:#fff;color:var(--blue);box-shadow:0 2px 8px rgba(29,78,216,.1)}
+
+/* Info Grid */
+.info-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.info-item{background:var(--off);border-radius:12px;padding:16px}
+.info-label{font-size:11px;font-weight:700;color:var(--gray);text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px;display:flex;align-items:center;gap:6px}
+.info-label i{font-size:12px}
+.info-value{font-size:14px;font-weight:600;color:var(--navy)}
+.info-value.masked{font-family:monospace;letter-spacing:2px}
+
+/* Security items */
+.security-item{display:flex;align-items:center;justify-content:space-between;padding:16px;background:var(--off);border-radius:12px;margin-bottom:12px;border:1px solid var(--border);transition:.2s}
+.security-item:hover{border-color:var(--blue-l);background:#fff}
+.si-left{display:flex;align-items:center;gap:14px}
+.si-icon{width:44px;height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0}
+.si-label{font-size:14px;font-weight:600;color:var(--navy)}
+.si-sub{font-size:12px;color:var(--gray);margin-top:2px}
+.toggle-switch{position:relative;width:48px;height:26px}
+.toggle-switch input{opacity:0;width:0;height:0}
+.slider{position:absolute;cursor:pointer;inset:0;background:#e5edff;border-radius:100px;transition:.3s}
+.slider::before{content:'';position:absolute;width:20px;height:20px;left:3px;bottom:3px;background:#fff;border-radius:50%;transition:.3s;box-shadow:0 2px 6px rgba(0,0,0,.2)}
+input:checked+.slider{background:#1d4ed8}
+input:checked+.slider::before{transform:translateX(22px)}
+
+/* Beneficiary */
+.bene-card{background:var(--off);border-radius:12px;padding:16px;margin-bottom:12px;display:flex;align-items:center;gap:14px;border:1px solid var(--border)}
+.bene-avatar{width:40px;height:40px;border-radius:12px;background:linear-gradient(135deg,#7c3aed,#a855f7);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:15px;flex-shrink:0}
+.bene-name{font-size:14px;font-weight:600;color:var(--navy)}
+.bene-rel{font-size:12px;color:var(--gray)}
+.bene-pct{font-family:'Outfit',sans-serif;font-size:18px;font-weight:800;color:var(--blue);margin-left:auto}
+
+/* Activity log */
+.activity-item{display:flex;align-items:flex-start;gap:14px;padding:12px 0;border-bottom:1px solid #f1f5f9}
+.activity-item:last-child{border-bottom:none}
+.activity-dot{width:10px;height:10px;border-radius:50%;background:var(--blue);flex-shrink:0;margin-top:4px}
+
+@media(max-width:700px){.info-grid{grid-template-columns:1fr}.profile-header{flex-direction:column;text-align:center}}
+</style>
+{% endblock %}
+
+{% block content %}
+
+<!-- Profile Header -->
+<div class="profile-header">
+  <form method="POST" action="/profile" enctype="multipart/form-data" id="photoForm">
+    <input type="hidden" name="action" value="photo">
+    <div class="ph-avatar" onclick="document.getElementById('photoInput').click()" title="Click to change photo">
+      {% if member.profile_photo %}
+      <img src="/static/uploads/{{ member.profile_photo }}" alt="Profile">
+      {% else %}
+      {{ member.full_name[0] }}
+      {% endif %}
+      <div class="ph-avatar-overlay"><i class="fa fa-camera" style="color:#fff;font-size:20px"></i></div>
+    </div>
+    <input type="file" name="photo" id="photoInput" accept="image/*" style="display:none" onchange="document.getElementById('photoForm').submit()">
+  </form>
+  <div class="ph-info">
+    <div class="ph-name">{{ member.full_name }}</div>
+    <div class="ph-no">{{ member.member_no }} &nbsp;·&nbsp; {{ member.email }} &nbsp;·&nbsp; {{ member.phone }}</div>
+    <div class="ph-badges">
+      <span class="ph-badge {{ 'verified' if member.is_verified else 'unverified' }}">
+        {% if member.is_verified %}✓ Verified{% else %}⏳ Pending Verification{% endif %}
+      </span>
+      <span class="ph-badge active"><i class="fa fa-circle" style="font-size:8px"></i> Active Member</span>
+      {% if member.two_fa_enabled %}<span class="ph-badge tfa">🔐 2FA On</span>{% endif %}
+      <span class="ph-badge active">Joined {{ member.created_at[:10] }}</span>
+    </div>
+  </div>
+</div>
+
+<!-- Profile Nav -->
+<div class="profile-nav">
+  <button class="profile-nav-btn active" onclick="showSection('personal',this)"><i class="fa fa-user"></i> Personal Info</button>
+  <button class="profile-nav-btn" onclick="showSection('contact',this)"><i class="fa fa-address-card"></i> Contact & ID</button>
+  <button class="profile-nav-btn" onclick="showSection('employment',this)"><i class="fa fa-briefcase"></i> Employment</button>
+  <button class="profile-nav-btn" onclick="showSection('beneficiaries',this)"><i class="fa fa-users"></i> Beneficiaries</button>
+  <button class="profile-nav-btn" onclick="showSection('security',this)"><i class="fa fa-shield-alt"></i> Security</button>
+  <button class="profile-nav-btn" onclick="showSection('password',this)"><i class="fa fa-key"></i> Change Password</button>
+</div>
+
+<!-- PERSONAL INFO SECTION -->
+<div id="section-personal">
+  <div class="card">
+    <div class="card-title"><i class="fa fa-user"></i> Personal Information</div>
+
+    <!-- Read-only view -->
+    <div id="view-personal">
+      <div class="info-grid">
+        <div class="info-item"><div class="info-label"><i class="fa fa-user"></i> Full Name</div><div class="info-value">{{ member.full_name }}</div></div>
+        <div class="info-item"><div class="info-label"><i class="fa fa-calendar"></i> Date of Birth</div><div class="info-value">{{ member.date_of_birth or '—' }}</div></div>
+        <div class="info-item"><div class="info-label"><i class="fa fa-venus-mars"></i> Gender</div><div class="info-value">{{ member.gender.title() if member.gender else '—' }}</div></div>
+        <div class="info-item"><div class="info-label"><i class="fa fa-map-marker-alt"></i> County</div><div class="info-value">{{ member.county or '—' }}</div></div>
+        <div class="info-item"><div class="info-label"><i class="fa fa-map"></i> Sub-County</div><div class="info-value">{{ member.sub_county or '—' }}</div></div>
+        <div class="info-item"><div class="info-label"><i class="fa fa-home"></i> Address</div><div class="info-value">{{ member.address or '—' }}</div></div>
+        <div class="info-item"><div class="info-label"><i class="fa fa-heart"></i> Next of Kin</div><div class="info-value">{{ member.next_of_kin_name or '—' }}</div></div>
+        <div class="info-item"><div class="info-label"><i class="fa fa-phone"></i> Kin Phone</div><div class="info-value">{{ member.next_of_kin_phone or '—' }}</div></div>
+      </div>
+      <div style="margin-top:20px">
+        <button class="btn btn-primary" onclick="toggleEdit('personal')"><i class="fa fa-edit"></i> Edit Information</button>
+      </div>
+    </div>
+
+    <!-- Edit form -->
+    <div id="edit-personal" style="display:none">
+      <form method="POST" action="/profile">
+        <input type="hidden" name="action" value="personal">
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Full Name <span class="req">*</span></label>
+            <input type="text" name="full_name" class="form-control" value="{{ member.full_name }}" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Date of Birth</label>
+            <input type="date" name="dob" class="form-control" value="{{ member.date_of_birth or '' }}">
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Gender</label>
+            <select name="gender" class="form-control">
+              <option value="">Select...</option>
+              <option value="male" {% if member.gender=='male' %}selected{% endif %}>Male</option>
+              <option value="female" {% if member.gender=='female' %}selected{% endif %}>Female</option>
+              <option value="other" {% if member.gender=='other' %}selected{% endif %}>Other</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">County</label>
+            <input type="text" name="county" class="form-control" value="{{ member.county or '' }}">
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Sub-County</label>
+            <input type="text" name="sub_county" class="form-control" value="{{ member.sub_county or '' }}">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Physical Address</label>
+            <input type="text" name="address" class="form-control" value="{{ member.address or '' }}">
+          </div>
+        </div>
+        <div style="border-top:1px solid var(--border);padding-top:16px;margin-top:4px">
+          <div style="font-size:13px;font-weight:700;color:var(--navy);margin-bottom:14px">👨‍👩‍👧 Next of Kin / Emergency Contact</div>
+          <div class="form-row-3">
+            <div class="form-group">
+              <label class="form-label">Full Name</label>
+              <input type="text" name="kin_name" class="form-control" value="{{ member.next_of_kin_name or '' }}">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Phone</label>
+              <input type="tel" name="kin_phone" class="form-control" value="{{ member.next_of_kin_phone or '' }}">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Relationship</label>
+              <select name="kin_rel" class="form-control">
+                <option value="">Select...</option>
+                {% for r in ['Spouse','Parent','Sibling','Child','Relative','Friend'] %}
+                <option value="{{ r }}" {% if member.next_of_kin_rel==r %}selected{% endif %}>{{ r }}</option>
+                {% endfor %}
+              </select>
+            </div>
+          </div>
+        </div>
+        <div style="display:flex;gap:12px;margin-top:8px">
+          <button type="submit" class="btn btn-primary"><i class="fa fa-save"></i> Save Changes</button>
+          <button type="button" class="btn btn-secondary" onclick="toggleEdit('personal')">Cancel</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- CONTACT & ID SECTION -->
+<div id="section-contact" style="display:none">
+  <div class="card">
+    <div class="card-title"><i class="fa fa-address-card"></i> Contact & Identity Details</div>
+    <div class="info-grid">
+      <div class="info-item"><div class="info-label"><i class="fa fa-id-card"></i> National ID</div><div class="info-value masked">{{ member.national_id }}</div></div>
+      <div class="info-item"><div class="info-label"><i class="fa fa-mobile-alt"></i> Phone (M-Pesa)</div><div class="info-value">{{ member.phone }}</div></div>
+      <div class="info-item"><div class="info-label"><i class="fa fa-envelope"></i> Primary Email</div><div class="info-value">{{ member.email }}</div></div>
+      <div class="info-item"><div class="info-label"><i class="fab fa-google"></i> Google Email</div><div class="info-value">{{ member.google_email or '—' }}</div></div>
+      <div class="info-item"><div class="info-label"><i class="fa fa-phone"></i> Alt. Phone</div><div class="info-value">{{ member.alt_phone or '—' }}</div></div>
+      <div class="info-item"><div class="info-label"><i class="fa fa-star"></i> Member No.</div><div class="info-value">{{ member.member_no }}</div></div>
+    </div>
+    <div class="alert alert-info" style="margin-top:20px">
+      <i class="fa fa-info-circle"></i>
+      <span>To change your National ID or primary email, please contact SACCO staff at info@muss.co.ke</span>
+    </div>
+    <form method="POST" action="/profile" style="margin-top:20px">
+      <input type="hidden" name="action" value="personal">
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Alternative Phone</label>
+          <input type="tel" name="alt_phone" class="form-control" value="{{ member.alt_phone or '' }}" placeholder="Optional backup number">
+          <!-- Hidden fields to preserve other values -->
+          <input type="hidden" name="full_name" value="{{ member.full_name }}">
+          <input type="hidden" name="dob" value="{{ member.date_of_birth or '' }}">
+          <input type="hidden" name="gender" value="{{ member.gender or '' }}">
+          <input type="hidden" name="county" value="{{ member.county or '' }}">
+          <input type="hidden" name="sub_county" value="{{ member.sub_county or '' }}">
+          <input type="hidden" name="address" value="{{ member.address or '' }}">
+          <input type="hidden" name="occupation" value="{{ member.occupation or '' }}">
+          <input type="hidden" name="employer" value="{{ member.employer or '' }}">
+          <input type="hidden" name="monthly_income" value="{{ member.monthly_income or 0 }}">
+          <input type="hidden" name="phone" value="{{ member.phone }}">
+          <input type="hidden" name="kin_name" value="{{ member.next_of_kin_name or '' }}">
+          <input type="hidden" name="kin_phone" value="{{ member.next_of_kin_phone or '' }}">
+          <input type="hidden" name="kin_rel" value="{{ member.next_of_kin_rel or '' }}">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Google / Work Email</label>
+          <input type="email" name="google_email" class="form-control" value="{{ member.google_email or '' }}" placeholder="Optional Google account">
+        </div>
+      </div>
+      <button type="submit" class="btn btn-primary"><i class="fa fa-save"></i> Update Contact Info</button>
+    </form>
+  </div>
+</div>
+
+<!-- EMPLOYMENT SECTION -->
+<div id="section-employment" style="display:none">
+  <div class="card">
+    <div class="card-title"><i class="fa fa-briefcase"></i> Employment & Income</div>
+    <div class="info-grid" style="margin-bottom:24px">
+      <div class="info-item"><div class="info-label"><i class="fa fa-briefcase"></i> Occupation</div><div class="info-value">{{ member.occupation or '—' }}</div></div>
+      <div class="info-item"><div class="info-label"><i class="fa fa-building"></i> Employer</div><div class="info-value">{{ member.employer or '—' }}</div></div>
+      <div class="info-item"><div class="info-label"><i class="fa fa-money-bill-wave"></i> Monthly Income</div><div class="info-value">KES {{ '{:,.0f}'.format(member.monthly_income or 0) }}</div></div>
+    </div>
+    <div style="background:#eff6ff;border-radius:12px;padding:16px;margin-bottom:20px;font-size:13px;color:#1e40af">
+      <i class="fa fa-info-circle"></i> Your income details are used to calculate maximum loan eligibility. Keep them accurate.
+    </div>
+    <form method="POST" action="/profile">
+      <input type="hidden" name="action" value="personal">
+      <input type="hidden" name="full_name" value="{{ member.full_name }}">
+      <input type="hidden" name="dob" value="{{ member.date_of_birth or '' }}">
+      <input type="hidden" name="gender" value="{{ member.gender or '' }}">
+      <input type="hidden" name="county" value="{{ member.county or '' }}">
+      <input type="hidden" name="sub_county" value="{{ member.sub_county or '' }}">
+      <input type="hidden" name="address" value="{{ member.address or '' }}">
+      <input type="hidden" name="phone" value="{{ member.phone }}">
+      <input type="hidden" name="alt_phone" value="{{ member.alt_phone or '' }}">
+      <input type="hidden" name="google_email" value="{{ member.google_email or '' }}">
+      <input type="hidden" name="kin_name" value="{{ member.next_of_kin_name or '' }}">
+      <input type="hidden" name="kin_phone" value="{{ member.next_of_kin_phone or '' }}">
+      <input type="hidden" name="kin_rel" value="{{ member.next_of_kin_rel or '' }}">
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Occupation</label>
+          <select name="occupation" class="form-control">
+            {% for o in ['Student','Lecturer / Academic Staff','Administrative Staff','Business Owner','Self Employed','Employed (Private)','Employed (Government)','Other'] %}
+            <option value="{{ o }}" {% if member.occupation==o %}selected{% endif %}>{{ o }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Employer / Institution</label>
+          <input type="text" name="employer" class="form-control" value="{{ member.employer or '' }}">
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Monthly Income (KES)</label>
+        <div class="input-group"><span class="input-group-text">KES</span><input type="number" name="monthly_income" class="form-control" value="{{ member.monthly_income or 0 }}" min="0" step="100"></div>
+      </div>
+      <button type="submit" class="btn btn-primary"><i class="fa fa-save"></i> Update Employment Info</button>
+    </form>
+  </div>
+</div>
+
+<!-- BENEFICIARIES SECTION -->
+<div id="section-beneficiaries" style="display:none">
+  <div class="card">
+    <div class="card-title"><i class="fa fa-users"></i> Beneficiaries & Next of Kin</div>
+    {% if beneficiaries %}
+    {% set total_pct = beneficiaries|sum(attribute='percentage') %}
+    {% for b in beneficiaries %}
+    <div class="bene-card">
+      <div class="bene-avatar">{{ b.full_name[0] }}</div>
+      <div>
+        <div class="bene-name">{{ b.full_name }}</div>
+        <div class="bene-rel">{{ b.relationship }} {% if b.national_id %}· ID: {{ b.national_id }}{% endif %} {% if b.phone %}· {{ b.phone }}{% endif %}</div>
+      </div>
+      <div class="bene-pct">{{ b.percentage }}%</div>
+    </div>
+    {% endfor %}
+    {% if total_pct != 100 %}
+    <div class="alert alert-warning"><i class="fa fa-exclamation-triangle"></i><span>Beneficiary percentages total {{ total_pct }}%. Recommended: 100%</span></div>
+    {% endif %}
+    {% else %}
+    <div class="empty-state" style="padding:32px"><div class="empty-icon">👨‍👩‍👧</div><div class="empty-title">No beneficiaries added</div><div class="empty-sub">Add people who will inherit your savings</div></div>
+    {% endif %}
+    <button class="btn btn-primary" style="margin-top:16px" onclick="openModal('addBeneModal')"><i class="fa fa-plus"></i> Add Beneficiary</button>
+  </div>
+</div>
+
+<!-- SECURITY SECTION -->
+<div id="section-security" style="display:none">
+  <div class="card">
+    <div class="card-title"><i class="fa fa-shield-alt"></i> Security Settings</div>
+
+    <!-- 2FA Toggle -->
+    <div class="security-item">
+      <div class="si-left">
+        <div class="si-icon" style="background:#f5f3ff;color:#7c3aed">🔐</div>
+        <div>
+          <div class="si-label">Two-Factor Authentication (2FA)</div>
+          <div class="si-sub">Require a code every time you log in via SMS & email</div>
+        </div>
+      </div>
+      <form method="POST" action="/profile" id="tfaForm">
+        <input type="hidden" name="action" value="2fa">
+        <label class="toggle-switch">
+          <input type="checkbox" name="enable_2fa" {% if member.two_fa_enabled %}checked{% endif %} onchange="document.getElementById('tfaForm').submit()">
+          <span class="slider"></span>
+        </label>
+      </form>
+    </div>
+
+    <!-- Login History -->
+    <div class="security-item" style="cursor:default">
+      <div class="si-left">
+        <div class="si-icon" style="background:#ecfdf5;color:#059669">📍</div>
+        <div>
+          <div class="si-label">Last Login</div>
+          <div class="si-sub">{{ member.last_login[:16] if member.last_login else 'Not recorded' }}</div>
+        </div>
+      </div>
+      <span class="badge badge-success">Active Session</span>
+    </div>
+
+    <!-- Account Status -->
+    <div class="security-item" style="cursor:default">
+      <div class="si-left">
+        <div class="si-icon" style="background:#eff6ff;color:#1d4ed8">✅</div>
+        <div>
+          <div class="si-label">Account Verification</div>
+          <div class="si-sub">KYC identity check by SACCO staff</div>
+        </div>
+      </div>
+      <span class="badge {% if member.is_verified %}badge-success{% else %}badge-warning{% endif %}">
+        {% if member.is_verified %}Verified{% else %}Pending{% endif %}
+      </span>
+    </div>
+
+    <!-- Compliance -->
+    <div class="security-item" style="cursor:default">
+      <div class="si-left">
+        <div class="si-icon" style="background:#fffbeb;color:#d97706">🏛️</div>
+        <div>
+          <div class="si-label">SASRA Compliance</div>
+          <div class="si-sub">Kenya's Sacco Societies Regulatory Authority</div>
+        </div>
+      </div>
+      <span class="badge badge-success">Compliant</span>
+    </div>
+
+    <div class="alert alert-info" style="margin-top:20px">
+      <i class="fa fa-info-circle"></i>
+      <span>Your data is encrypted with AES-256 and protected under Kenya's <strong>Data Protection Act 2019</strong>. MUSS SACCO never shares your data with third parties.</span>
+    </div>
+  </div>
+</div>
+
+<!-- CHANGE PASSWORD SECTION -->
+<div id="section-password" style="display:none">
+  <div class="card" style="max-width:520px">
+    <div class="card-title"><i class="fa fa-key"></i> Change Password</div>
+    <form method="POST" action="/profile" onsubmit="return validatePwChange()">
+      <input type="hidden" name="action" value="password">
+      <div class="form-group">
+        <label class="form-label">Current Password <span class="req">*</span></label>
+        <div style="position:relative">
+          <input type="password" name="current_password" id="cpw" class="form-control" required placeholder="Your current password" style="padding-right:44px">
+          <button type="button" style="position:absolute;right:12px;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;color:#94a3b8;font-size:14px" onclick="toggleField('cpw','ce')"><i class="fa fa-eye" id="ce"></i></button>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">New Password <span class="req">*</span></label>
+        <div style="position:relative">
+          <input type="password" name="new_password" id="npw" class="form-control" required placeholder="Min 8 characters" minlength="8" style="padding-right:44px" oninput="checkNewPw()">
+          <button type="button" style="position:absolute;right:12px;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;color:#94a3b8;font-size:14px" onclick="toggleField('npw','ne')"><i class="fa fa-eye" id="ne"></i></button>
+        </div>
+        <div id="pwStrengthBar" style="margin-top:8px;display:none">
+          <div style="display:flex;gap:4px;margin-bottom:4px">
+            <div id="sb1" style="flex:1;height:4px;border-radius:2px;background:#e5edff;transition:.3s"></div>
+            <div id="sb2" style="flex:1;height:4px;border-radius:2px;background:#e5edff;transition:.3s"></div>
+            <div id="sb3" style="flex:1;height:4px;border-radius:2px;background:#e5edff;transition:.3s"></div>
+            <div id="sb4" style="flex:1;height:4px;border-radius:2px;background:#e5edff;transition:.3s"></div>
+          </div>
+          <div id="pwStrLabel" style="font-size:11px;font-weight:600"></div>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Confirm New Password <span class="req">*</span></label>
+        <div style="position:relative">
+          <input type="password" name="confirm_password" id="cpw2" class="form-control" required placeholder="Repeat new password" style="padding-right:44px" oninput="checkMatch2()">
+          <button type="button" style="position:absolute;right:12px;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;color:#94a3b8;font-size:14px" onclick="toggleField('cpw2','ce2')"><i class="fa fa-eye" id="ce2"></i></button>
+        </div>
+        <div id="matchMsg2" style="font-size:12px;margin-top:5px;display:none"></div>
+      </div>
+      <button type="submit" class="btn btn-primary"><i class="fa fa-key"></i> Update Password</button>
+    </form>
+  </div>
+</div>
+
+<!-- Add Beneficiary Modal -->
+<div class="modal-backdrop" id="addBeneModal">
+  <div class="modal" style="max-width:480px">
+    <div class="modal-header">
+      <div class="modal-title">👨‍👩‍👧 Add Beneficiary</div>
+      <button class="modal-close" onclick="closeModal('addBeneModal')"><i class="fa fa-times"></i></button>
+    </div>
+    <form method="POST" action="/beneficiary/add">
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Full Name <span class="req">*</span></label>
+          <input type="text" name="full_name" class="form-control" required placeholder="Beneficiary's full name">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Relationship <span class="req">*</span></label>
+          <select name="relationship" class="form-control" required>
+            <option value="">Select...</option>
+            <option>Spouse</option><option>Parent</option><option>Sibling</option>
+            <option>Child</option><option>Relative</option><option>Friend</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">National ID</label>
+          <input type="text" name="national_id" class="form-control" placeholder="Optional">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Phone Number</label>
+          <input type="tel" name="phone" class="form-control" placeholder="Optional">
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Inheritance Percentage (%)</label>
+        <input type="number" name="percentage" class="form-control" value="100" min="1" max="100" required>
+        <div class="form-hint"><i class="fa fa-info-circle"></i> Total across all beneficiaries should equal 100%</div>
+      </div>
+      <div style="display:flex;gap:12px">
+        <button type="submit" class="btn btn-primary" style="flex:1;justify-content:center"><i class="fa fa-plus"></i> Add Beneficiary</button>
+        <button type="button" class="btn btn-secondary" onclick="closeModal('addBeneModal')">Cancel</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+function showSection(name, btn) {
+  document.querySelectorAll('[id^="section-"]').forEach(s => s.style.display = 'none');
+  document.querySelectorAll('.profile-nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById(`section-${name}`).style.display = 'block';
+  btn.classList.add('active');
+}
+
+function toggleEdit(section) {
+  const view = document.getElementById(`view-${section}`);
+  const edit = document.getElementById(`edit-${section}`);
+  view.style.display = view.style.display === 'none' ? 'block' : 'none';
+  edit.style.display = edit.style.display === 'none' ? 'block' : 'none';
+}
+
+function toggleField(inputId, iconId) {
+  const f = document.getElementById(inputId);
+  const i = document.getElementById(iconId);
+  f.type = f.type === 'password' ? 'text' : 'password';
+  i.className = f.type === 'password' ? 'fa fa-eye' : 'fa fa-eye-slash';
+}
+
+function checkNewPw() {
+  const val = document.getElementById('npw').value;
+  const bar = document.getElementById('pwStrengthBar');
+  bar.style.display = 'block';
+  let score = 0;
+  if(val.length >= 8) score++;
+  if(/[A-Z]/.test(val)) score++;
+  if(/[0-9]/.test(val)) score++;
+  if(/[^a-zA-Z0-9]/.test(val)) score++;
+  const bars = ['sb1','sb2','sb3','sb4'];
+  const colors = ['#ef4444','#f59e0b','#3b82f6','#10b981'];
+  const labels = ['','Weak','Fair','Good','Strong ✓'];
+  bars.forEach((b,i) => document.getElementById(b).style.background = i < score ? colors[score-1] : '#e5edff');
+  document.getElementById('pwStrLabel').textContent = labels[score];
+  document.getElementById('pwStrLabel').style.color = colors[score-1] || '#94a3b8';
+}
+
+function checkMatch2() {
+  const p1 = document.getElementById('npw').value;
+  const p2 = document.getElementById('cpw2').value;
+  const msg = document.getElementById('matchMsg2');
+  if(!p2) { msg.style.display = 'none'; return; }
+  msg.style.display = 'flex';
+  msg.style.gap = '6px';
+  msg.style.alignItems = 'center';
+  if(p1 === p2) {
+    msg.innerHTML = '<i class="fa fa-check-circle" style="color:#10b981"></i> Passwords match';
+    msg.style.color = '#10b981';
+  } else {
+    msg.innerHTML = '<i class="fa fa-times-circle" style="color:#ef4444"></i> Passwords do not match';
+    msg.style.color = '#ef4444';
+  }
+}
+
+function validatePwChange() {
+  const p1 = document.getElementById('npw').value;
+  const p2 = document.getElementById('cpw2').value;
+  if(p1 !== p2) { alert('New passwords do not match!'); return false; }
+  if(p1.length < 8) { alert('Password must be at least 8 characters.'); return false; }
+  return true;
+}
+</script>
+{% endblock %}

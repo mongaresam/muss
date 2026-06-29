@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% block title %}Chama Groups – Admin{% endblock %}
+{% block page_title %}Chama Groups{% endblock %}
+{% block page_sub %}All group savings associations on the platform{% endblock %}
+
+{% block extra_head %}
+<style>
+.summary-strip{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:24px}
+.ss-card{background:#fff;border:1px solid var(--border);border-radius:var(--radius);padding:18px;text-align:center}
+.ss-val{font-family:'Outfit',sans-serif;font-size:24px;font-weight:800;color:var(--navy)}
+.ss-lbl{font-size:12px;color:var(--gray);font-weight:600;margin-top:4px}
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- Summary strip -->
+<div class="summary-strip">
+  <div class="ss-card">
+    <div class="ss-val">{{ chamas|length }}</div>
+    <div class="ss-lbl">Total Chamas</div>
+  </div>
+  <div class="ss-card">
+    <div class="ss-val">{{ chamas|selectattr('status','equalto','active')|list|length }}</div>
+    <div class="ss-lbl">Active</div>
+  </div>
+  <div class="ss-card">
+    <div class="ss-val">{{ chamas|sum(attribute='member_count') }}</div>
+    <div class="ss-lbl">Total Members</div>
+  </div>
+  <div class="ss-card">
+    <div class="ss-val">KES {{ "{:,.0f}".format(chamas|sum(attribute='wallet_balance')) }}</div>
+    <div class="ss-lbl">Total Wallet Funds</div>
+  </div>
+</div>
+
+<div class="card">
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px">
+    <div class="card-title" style="margin-bottom:0"><i class="fa fa-people-group" style="color:var(--teal)"></i> All Chama Groups</div>
+    <input type="text" id="searchInput" class="form-control" placeholder="Search chama..."
+           style="max-width:240px" oninput="filterTable()">
+  </div>
+  <div class="table-wrap">
+    <table id="chamaTable">
+      <thead>
+        <tr>
+          <th>Code</th><th>Name</th><th>Creator</th><th>Members</th>
+          <th>Wallet (KES)</th><th>Loans</th><th>Contributions</th>
+          <th>Frequency</th><th>Status</th><th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+      {% for c in chamas %}
+      <tr>
+        <td><code style="font-size:11px;background:var(--off);padding:2px 8px;border-radius:6px;font-weight:700">{{ c.chama_code }}</code></td>
+        <td>
+          <a href="/admin/chamas/{{ c.chama_id }}" style="font-weight:700;color:var(--navy);text-decoration:none">{{ c.name }}</a>
+          {% if c.description %}
+          <div style="font-size:11px;color:var(--gray)">{{ c.description[:50] }}{% if c.description|length > 50 %}…{% endif %}</div>
+          {% endif %}
+        </td>
+        <td>{{ c.creator_name }}</td>
+        <td style="font-weight:700;text-align:center">{{ c.member_count }}</td>
+        <td style="font-weight:700;color:var(--teal)">{{ "{:,.2f}".format(c.wallet_balance or 0) }}</td>
+        <td style="text-align:center">{{ c.active_loans }}</td>
+        <td style="text-align:center">{{ c.total_contribs }}</td>
+        <td><span class="badge badge-info">{{ c.frequency|capitalize }}</span></td>
+        <td>
+          <span class="badge
+            {% if c.status=='active' %}badge-success
+            {% elif c.status=='suspended' %}badge-warning
+            {% elif c.status=='closed' %}badge-danger
+            {% else %}badge-gray{% endif %}">
+            {{ c.status|capitalize }}
+          </span>
+        </td>
+        <td>
+          <a href="/admin/chamas/{{ c.chama_id }}" class="btn btn-secondary btn-xs">
+            <i class="fa fa-eye"></i> View
+          </a>
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="10" style="text-align:center;padding:40px;color:var(--gray)">No Chama groups found</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function filterTable(){
+  const q=document.getElementById('searchInput').value.toLowerCase();
+  document.querySelectorAll('#chamaTable tbody tr').forEach(r=>{
+    r.style.display=r.textContent.toLowerCase().includes(q)?'':'none';
+  });
+}
+</script>
+{% endblock %}

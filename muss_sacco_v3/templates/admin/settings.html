@@ -1,0 +1,1390 @@
+{% extends "base.html" %}
+{% block title %}System Settings – MUSS SACCO Admin{% endblock %}
+{% block page_title %}System Settings{% endblock %}
+{% block page_sub %}Configure SACCO parameters, M-Pesa, notifications & security{% endblock %}
+
+{% block extra_head %}
+<style>
+/* ═══════════════════════════════════════════════
+   REACTIVE SETTINGS PAGE — MUSS SACCO
+═══════════════════════════════════════════════ */
+
+/* ── Sticky Action Bar ── */
+.settings-action-bar {
+  position: sticky;
+  top: var(--topbar-h);
+  z-index: 300;
+  background: rgba(255,255,255,0.97);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--border);
+  padding: 12px 0;
+  margin: -28px -28px 28px -28px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 28px;
+  transition: box-shadow 0.3s;
+}
+.settings-action-bar.has-changes {
+  box-shadow: 0 4px 20px rgba(245,158,11,0.18);
+  border-bottom-color: #fde68a;
+  background: rgba(255,253,235,0.98);
+}
+
+/* Status pill */
+.save-status {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.status-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #d1d5db;
+  transition: background 0.3s;
+  flex-shrink: 0;
+}
+.status-dot.idle    { background: #d1d5db; }
+.status-dot.changed { background: #f59e0b; animation: blink 1.2s infinite; }
+.status-dot.saving  { background: #3b82f6; animation: spin-dot 0.8s linear infinite; }
+.status-dot.saved   { background: #10b981; }
+@keyframes blink { 0%,100%{opacity:1} 50%{opacity:.3} }
+@keyframes spin-dot { 0%{box-shadow:0 0 0 0 rgba(59,130,246,.6)} 100%{box-shadow:0 0 0 8px rgba(59,130,246,0)} }
+
+.save-status-text { color: var(--gray); transition: color 0.3s; }
+.save-status-text.changed { color: #d97706; }
+.save-status-text.saving  { color: var(--blue); }
+.save-status-text.saved   { color: #059669; }
+
+/* Change counter badge */
+.change-badge {
+  display: none;
+  align-items: center;
+  gap: 6px;
+  background: #fef3c7;
+  border: 1px solid #fde68a;
+  color: #92400e;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 5px 12px;
+  border-radius: 100px;
+}
+.change-badge.visible { display: flex; }
+
+/* Action bar buttons */
+.action-bar-right { display: flex; align-items: center; gap: 10px; }
+.btn-save-main {
+  display: flex; align-items: center; gap: 8px;
+  padding: 10px 24px;
+  background: linear-gradient(135deg, var(--blue), var(--blue-l));
+  color: #fff;
+  border: none;
+  border-radius: var(--radius-sm);
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s;
+  font-family: 'DM Sans', sans-serif;
+  /* FIX: always enabled — no opacity gate */
+  opacity: 1;
+  pointer-events: all;
+  box-shadow: 0 4px 12px rgba(29,78,216,0.2);
+}
+.btn-save-main:hover { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(29,78,216,.4); }
+.btn-save-main.saving-state { background: linear-gradient(135deg,#2563eb,#60a5fa); pointer-events:none; }
+.btn-save-main.saved-state  { background: linear-gradient(135deg,#059669,#10b981); pointer-events:none; }
+
+.btn-discard {
+  display: flex; align-items: center; gap: 7px;
+  padding: 10px 18px;
+  background: #fff;
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--gray);
+  cursor: pointer;
+  transition: all 0.2s;
+  font-family: 'DM Sans', sans-serif;
+  opacity: 0.4;
+  pointer-events: none;
+}
+.btn-discard.active { opacity: 1; pointer-events: all; }
+.btn-discard.active:hover { border-color: var(--red); color: var(--red); background: #fef2f2; }
+
+/* ── Section Tabs ── */
+.settings-tabs {
+  display: flex;
+  gap: 4px;
+  background: #f8faff;
+  padding: 4px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  margin-bottom: 24px;
+  flex-wrap: wrap;
+}
+.stab {
+  display: flex; align-items: center; gap: 7px;
+  padding: 9px 16px;
+  border-radius: 9px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--gray);
+  cursor: pointer;
+  transition: all 0.2s;
+  border: none;
+  background: none;
+  font-family: 'DM Sans', sans-serif;
+  position: relative;
+  white-space: nowrap;
+}
+.stab:hover:not(.active) { color: var(--navy); background: rgba(255,255,255,0.6); }
+.stab.active { background: #fff; color: var(--blue); box-shadow: var(--shadow-sm); }
+.stab i { font-size: 13px; }
+.stab .tab-change-dot {
+  width: 7px; height: 7px;
+  border-radius: 50%;
+  background: #f59e0b;
+  position: absolute;
+  top: 6px; right: 6px;
+  display: none;
+}
+.stab .tab-change-dot.visible { display: block; }
+
+/* ── Settings Panels ── */
+.settings-panel { display: none; }
+.settings-panel.active { display: block; }
+
+/* ── Settings Card ── */
+.s-card {
+  background: #fff;
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius);
+  padding: 24px;
+  margin-bottom: 20px;
+  box-shadow: var(--shadow-sm);
+  transition: border-color 0.25s, box-shadow 0.25s;
+}
+.s-card.has-changes {
+  border-color: #fde68a;
+  box-shadow: 0 0 0 3px rgba(245,158,11,0.08), var(--shadow-sm);
+}
+.s-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 20px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--border);
+}
+.s-card-title {
+  font-family: 'Outfit', sans-serif;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--navy);
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.s-card-title i { font-size: 14px; }
+.s-card-badge {
+  display: none;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 100px;
+  background: #fef3c7;
+  color: #92400e;
+  border: 1px solid #fde68a;
+}
+.s-card-badge.visible { display: flex; }
+
+/* ── Toggle Rows ── */
+.toggle-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0;
+}
+@media(max-width:768px) { .toggle-grid { grid-template-columns: 1fr; } }
+
+.toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 13px 0;
+  border-bottom: 1px solid #f1f5f9;
+  gap: 16px;
+}
+.toggle-row:last-child { border-bottom: none; }
+.toggle-row-label { flex: 1; }
+.toggle-row-label .tlabel { font-size: 13.5px; font-weight: 600; color: var(--navy); }
+.toggle-row-label .tsub   { font-size: 11px; color: var(--gray); margin-top: 2px; }
+
+/* iOS-style toggle */
+.ios-toggle { position: relative; width: 44px; height: 24px; flex-shrink: 0; }
+.ios-toggle input { opacity: 0; width: 0; height: 0; }
+.ios-slider {
+  position: absolute;
+  inset: 0;
+  cursor: pointer;
+  background: #d1d5db;
+  border-radius: 24px;
+  transition: all 0.25s;
+}
+.ios-slider::before {
+  content: '';
+  position: absolute;
+  width: 18px; height: 18px;
+  left: 3px; bottom: 3px;
+  background: #fff;
+  border-radius: 50%;
+  transition: transform 0.25s;
+  box-shadow: 0 1px 4px rgba(0,0,0,.2);
+}
+input:checked + .ios-slider { background: var(--blue); }
+input:checked + .ios-slider::before { transform: translateX(20px); }
+.ios-slider.field-changed { box-shadow: 0 0 0 3px rgba(245,158,11,0.35); }
+
+/* ── Form Fields ── */
+.field-wrap { margin-bottom: 18px; }
+.field-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #374151;
+  margin-bottom: 6px;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+}
+.field-changed-dot {
+  width: 7px; height: 7px;
+  border-radius: 50%;
+  background: #f59e0b;
+  display: none;
+}
+.field-changed-dot.visible { display: inline-block; }
+
+.s-input {
+  width: 100%;
+  padding: 10px 13px;
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-sm);
+  font-size: 14px;
+  color: var(--navy);
+  font-family: 'DM Sans', sans-serif;
+  background: #fff;
+  transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
+  outline: none;
+}
+.s-input:focus { border-color: var(--blue); box-shadow: 0 0 0 3px rgba(29,78,216,0.08); }
+.s-input.field-changed {
+  border-color: #f59e0b;
+  background: #fffbeb;
+  box-shadow: 0 0 0 3px rgba(245,158,11,0.08);
+}
+.s-input.field-changed:focus { border-color: #d97706; box-shadow: 0 0 0 3px rgba(245,158,11,0.15); }
+
+.field-hint { font-size: 11.5px; color: var(--gray); margin-top: 5px; }
+
+/* Field grid */
+.field-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.field-grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; }
+@media(max-width:768px) {
+  .field-grid-2, .field-grid-3 { grid-template-columns: 1fr; }
+}
+
+/* Section divider */
+.s-divider {
+  height: 1px;
+  background: var(--border);
+  margin: 18px 0;
+  position: relative;
+}
+.s-divider-label {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  transform: translateY(-50%);
+  background: #fff;
+  padding: 0 10px 0 0;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--gray);
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+}
+
+/* ── Password reveal ── */
+.pw-wrap { position: relative; }
+.pw-wrap .s-input { padding-right: 42px; }
+.pw-toggle {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: var(--gray);
+  font-size: 15px;
+  padding: 4px;
+  transition: color 0.2s;
+}
+.pw-toggle:hover { color: var(--navy); }
+
+/* ── Info/Warn/Danger boxes ── */
+.s-alert {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+  line-height: 1.5;
+  margin-top: 14px;
+}
+.s-alert i { font-size: 15px; flex-shrink: 0; margin-top: 1px; }
+.s-alert-info    { background: #eff6ff; border: 1px solid #bfdbfe; color: #1e40af; }
+.s-alert-warn    { background: #fffbeb; border: 1px solid #fde68a; color: #92400e; }
+.s-alert-danger  { background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; }
+.s-alert-success { background: #ecfdf5; border: 1px solid #a7f3d0; color: #065f46; }
+
+/* ── Activity Log ── */
+.activity-card {
+  background: var(--navy);
+  border-radius: var(--radius);
+  padding: 20px;
+  margin-bottom: 20px;
+  color: #fff;
+}
+.activity-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+}
+.activity-title {
+  font-family: 'Outfit', sans-serif;
+  font-size: 14px;
+  font-weight: 700;
+  color: #fff;
+  display: flex; align-items: center; gap: 8px;
+}
+.activity-title i { color: #60a5fa; }
+.btn-clear-log {
+  font-size: 11px;
+  font-weight: 600;
+  background: rgba(255,255,255,0.1);
+  border: 1px solid rgba(255,255,255,0.15);
+  color: rgba(255,255,255,0.6);
+  padding: 5px 12px;
+  border-radius: 100px;
+  cursor: pointer;
+  transition: all 0.2s;
+  font-family: 'DM Sans', sans-serif;
+}
+.btn-clear-log:hover { background: rgba(255,255,255,0.18); color: #fff; }
+
+.log-stream {
+  max-height: 200px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.log-stream::-webkit-scrollbar { width: 4px; }
+.log-stream::-webkit-scrollbar-track { background: rgba(255,255,255,0.05); border-radius: 4px; }
+.log-stream::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.15); border-radius: 4px; }
+
+.log-entry {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 9px 12px;
+  border-radius: 8px;
+  background: rgba(255,255,255,0.06);
+  border-left: 3px solid transparent;
+  font-size: 12.5px;
+  animation: logSlide 0.25s ease;
+}
+@keyframes logSlide { from { opacity:0; transform: translateY(-6px); } to { opacity:1; transform: translateY(0); } }
+.log-entry.log-change  { border-left-color: #fbbf24; }
+.log-entry.log-save    { border-left-color: #34d399; background: rgba(52,211,153,0.08); }
+.log-entry.log-warn    { border-left-color: #f87171; background: rgba(248,113,113,0.08); }
+.log-entry.log-discard { border-left-color: #94a3b8; }
+
+.log-icon {
+  width: 20px; height: 20px;
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 9px; font-weight: 700;
+  flex-shrink: 0;
+}
+.log-icon-change  { background: rgba(251,191,36,0.2);  color: #fbbf24; }
+.log-icon-save    { background: rgba(52,211,153,0.2);  color: #34d399; }
+.log-icon-warn    { background: rgba(248,113,113,0.2); color: #f87171; }
+.log-icon-discard { background: rgba(148,163,184,0.2); color: #94a3b8; }
+
+.log-text { flex: 1; color: rgba(255,255,255,0.8); line-height: 1.4; }
+.log-text strong { color: #fff; }
+.log-time { font-size: 10px; color: rgba(255,255,255,0.35); white-space: nowrap; flex-shrink: 0; margin-top: 2px; }
+.log-empty { text-align: center; padding: 20px; color: rgba(255,255,255,0.3); font-size: 13px; }
+
+/* ── Summary metrics ── */
+.settings-metrics {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 14px;
+  margin-bottom: 24px;
+}
+@media(max-width:768px) { .settings-metrics { grid-template-columns: 1fr 1fr; } }
+
+.s-metric {
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 14px 16px;
+  text-align: center;
+  transition: all 0.2s;
+}
+.s-metric:hover { box-shadow: var(--shadow-md); transform: translateY(-1px); }
+.s-metric-val {
+  font-family: 'Outfit', sans-serif;
+  font-size: 22px;
+  font-weight: 800;
+  color: var(--navy);
+  line-height: 1;
+  margin-bottom: 4px;
+  transition: color 0.3s;
+}
+.s-metric-val.warn { color: #d97706; }
+.s-metric-val.ok   { color: #059669; }
+.s-metric-val.info { color: var(--blue); }
+.s-metric-lbl { font-size: 11px; color: var(--gray); font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; }
+
+/* ── Unsaved changes banner ── */
+.unsaved-banner {
+  display: none;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 18px;
+  background: linear-gradient(135deg, #fffbeb, #fef3c7);
+  border: 1px solid #fde68a;
+  border-radius: var(--radius-sm);
+  margin-bottom: 20px;
+  font-size: 13px;
+  color: #92400e;
+  font-weight: 500;
+}
+.unsaved-banner.visible { display: flex; }
+.unsaved-banner strong { font-weight: 700; }
+
+/* ── Credential box ── */
+.cred-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; margin-top: 14px; }
+@media(max-width:600px) { .cred-grid { grid-template-columns: 1fr; } }
+.cred-box {
+  background: var(--off);
+  border: 1px solid var(--border);
+  padding: 14px 16px;
+  border-radius: var(--radius-sm);
+}
+.cred-box .clabel { font-size: 10px; color: var(--gray); font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 5px; }
+.cred-box .cval { font-family: 'Courier New', monospace; font-weight: 700; font-size: 13.5px; color: var(--navy); }
+.cred-box .cval.red { color: var(--red); }
+
+/* ── Rate calculator ── */
+.calc-box {
+  background: linear-gradient(135deg, #eff6ff, #f0f9ff);
+  border: 1px solid #bfdbfe;
+  border-radius: var(--radius-sm);
+  padding: 16px;
+  margin-top: 16px;
+}
+.calc-title { font-size: 12px; font-weight: 700; color: var(--blue); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 10px; }
+.calc-row { display: flex; align-items: center; justify-content: space-between; font-size: 13px; margin-bottom: 6px; }
+.calc-row:last-child { margin-bottom: 0; border-top: 1px solid #bfdbfe; padding-top: 8px; font-weight: 700; }
+.calc-row .calc-label { color: #374151; }
+.calc-row .calc-val { font-family: 'Outfit', sans-serif; font-weight: 700; color: var(--navy); }
+</style>
+{% endblock %}
+
+{% block content %}
+
+<!-- ─── STICKY ACTION BAR ─── -->
+<div class="settings-action-bar" id="actionBar">
+  <div class="save-status">
+    <div class="status-dot idle" id="statusDot"></div>
+    <span class="save-status-text idle" id="statusText">No pending changes</span>
+    <span class="change-badge" id="changeBadge">
+      <i class="fa fa-circle" style="font-size:7px"></i>
+      <span id="changeCount">0</span> unsaved
+    </span>
+  </div>
+  <div class="action-bar-right">
+    <button class="btn-discard" id="discardBtn" type="button" onclick="discardChanges()">
+      <i class="fa fa-undo"></i> Discard
+    </button>
+    <!-- FIX: type="submit" so it always works even without JS -->
+    <button class="btn-save-main" id="saveBtn" type="submit" form="mainSettingsForm">
+      <i class="fa fa-save"></i> Save All Settings
+    </button>
+  </div>
+</div>
+
+<!-- ─── METRICS ROW ─── -->
+<div class="settings-metrics">
+  <div class="s-metric">
+    <div class="s-metric-val ok" id="mSaved">0</div>
+    <div class="s-metric-lbl">Saved sessions</div>
+  </div>
+  <div class="s-metric">
+    <div class="s-metric-val warn" id="mPending">0</div>
+    <div class="s-metric-lbl">Pending changes</div>
+  </div>
+  <div class="s-metric">
+    <div class="s-metric-val info" id="mSections">0</div>
+    <div class="s-metric-lbl">Sections modified</div>
+  </div>
+  <div class="s-metric">
+    <div class="s-metric-val" id="mLastSave" style="font-size:13px;padding-top:4px">—</div>
+    <div class="s-metric-lbl">Last saved</div>
+  </div>
+</div>
+
+<!-- ─── UNSAVED BANNER ─── -->
+<div class="unsaved-banner" id="unsavedBanner">
+  <i class="fa fa-exclamation-circle" style="color:#d97706;font-size:16px;flex-shrink:0"></i>
+  <span>You have <strong id="bannerCount">0</strong> unsaved change(s) across <strong id="bannerSections">0</strong> section(s). Click <strong>Save All Settings</strong> to apply.</span>
+</div>
+
+<!-- ─── SECTION TABS ─── -->
+<div class="settings-tabs" role="tablist">
+  <button type="button" class="stab active" onclick="switchTab('general',this)" role="tab" aria-selected="true">
+    <i class="fa fa-cog"></i> General
+    <span class="tab-change-dot" id="tdot-general"></span>
+  </button>
+  <button type="button" class="stab" onclick="switchTab('mpesa',this)" role="tab">
+    <i class="fa fa-mobile-alt" style="color:#10b981"></i> M-Pesa
+    <span class="tab-change-dot" id="tdot-mpesa"></span>
+  </button>
+  <button type="button" class="stab" onclick="switchTab('loans',this)" role="tab">
+    <i class="fa fa-hand-holding-usd" style="color:#1d4ed8"></i> Loans
+    <span class="tab-change-dot" id="tdot-loans"></span>
+  </button>
+  <button type="button" class="stab" onclick="switchTab('savings',this)" role="tab">
+    <i class="fa fa-piggy-bank" style="color:#10b981"></i> Savings & Shares
+    <span class="tab-change-dot" id="tdot-savings"></span>
+  </button>
+  <button type="button" class="stab" onclick="switchTab('notifications',this)" role="tab">
+    <i class="fa fa-bell" style="color:#f59e0b"></i> Notifications
+    <span class="tab-change-dot" id="tdot-notifications"></span>
+  </button>
+  <button type="button" class="stab" onclick="switchTab('security',this)" role="tab">
+    <i class="fa fa-shield-alt" style="color:#ef4444"></i> Security
+    <span class="tab-change-dot" id="tdot-security"></span>
+  </button>
+</div>
+
+<!-- ══════════════════════════════════════════
+     HIDDEN FORM — All fields submit here
+══════════════════════════════════════════ -->
+<form method="POST" action="/admin/settings" id="mainSettingsForm">
+
+<!-- ════════════ PANEL: GENERAL ════════════ -->
+<div class="settings-panel active" id="panel-general">
+  <div class="s-card" id="card-general">
+    <div class="s-card-header">
+      <div class="s-card-title"><i class="fa fa-building" style="color:var(--blue)"></i> SACCO Identity</div>
+      <span class="s-card-badge" id="badge-general"><i class="fa fa-circle" style="font-size:7px"></i> Modified</span>
+    </div>
+    <div class="field-grid-2">
+      <div class="field-wrap">
+        <div class="field-label">SACCO Name <span class="field-changed-dot" id="fdot-sacco_name"></span></div>
+        <input type="text" name="sacco_name" id="f-sacco_name" class="s-input"
+               value="{{ settings.general | selectattr('key','eq','sacco_name') | map(attribute='value') | first | default('MUSS SACCO') }}"
+               oninput="onField(this,'SACCO Name','sacco_name','general')">
+      </div>
+      <div class="field-wrap">
+        <div class="field-label">Tagline <span class="field-changed-dot" id="fdot-sacco_tagline"></span></div>
+        <input type="text" name="sacco_tagline" id="f-sacco_tagline" class="s-input"
+               value="{{ settings.general | selectattr('key','eq','sacco_tagline') | map(attribute='value') | first | default('Machakos University Savings & Credit') }}"
+               oninput="onField(this,'Tagline','sacco_tagline','general')">
+      </div>
+      <div class="field-wrap">
+        <div class="field-label">Contact Email <span class="field-changed-dot" id="fdot-sacco_email"></span></div>
+        <input type="email" name="sacco_email" id="f-sacco_email" class="s-input"
+               value="{{ settings.general | selectattr('key','eq','sacco_email') | map(attribute='value') | first | default('info@muss.co.ke') }}"
+               oninput="onField(this,'Contact Email','sacco_email','general')">
+      </div>
+      <div class="field-wrap">
+        <div class="field-label">Contact Phone <span class="field-changed-dot" id="fdot-sacco_phone"></span></div>
+        <input type="text" name="sacco_phone" id="f-sacco_phone" class="s-input"
+               value="{{ settings.general | selectattr('key','eq','sacco_phone') | map(attribute='value') | first | default('+254700000000') }}"
+               oninput="onField(this,'Contact Phone','sacco_phone','general')">
+      </div>
+    </div>
+    <div class="field-wrap" style="margin-top:4px">
+      <div class="field-label">Physical Address <span class="field-changed-dot" id="fdot-sacco_address"></span></div>
+      <input type="text" name="sacco_address" id="f-sacco_address" class="s-input"
+             value="{{ settings.general | selectattr('key','eq','sacco_address') | map(attribute='value') | first | default('Machakos University, Machakos, Kenya') }}"
+             oninput="onField(this,'Physical Address','sacco_address','general')">
+    </div>
+  </div>
+
+  <div class="s-card" id="card-general-ops">
+    <div class="s-card-header">
+      <div class="s-card-title"><i class="fa fa-sliders-h" style="color:var(--blue)"></i> System Switches</div>
+      <span class="s-card-badge" id="badge-general-ops"><i class="fa fa-circle" style="font-size:7px"></i> Modified</span>
+    </div>
+    <div class="toggle-grid">
+      <div>
+        <div class="toggle-row">
+          <div class="toggle-row-label">
+            <div class="tlabel">Open Registration</div>
+            <div class="tsub">Allow new member sign-ups</div>
+          </div>
+          <label class="ios-toggle">
+            <input type="hidden" name="registration_open" value="0">
+            <input type="checkbox" name="registration_open" id="t-registration_open"
+                   value="1" {% if settings.general | selectattr('key','eq','registration_open') | map(attribute='value') | first | default('1') == '1' %}checked{% endif %}
+                   onchange="onToggle(this,'Registration Open','registration_open','general-ops')">
+            <span class="ios-slider"></span>
+          </label>
+        </div>
+        <div class="toggle-row">
+          <div class="toggle-row-label">
+            <div class="tlabel">Maintenance Mode</div>
+            <div class="tsub" id="maintenance-sub">Member portal accessible</div>
+          </div>
+          <label class="ios-toggle">
+            <input type="hidden" name="maintenance_mode" value="0">
+            <input type="checkbox" name="maintenance_mode" id="t-maintenance_mode"
+                   value="1" {% if settings.general | selectattr('key','eq','maintenance_mode') | map(attribute='value') | first | default('0') == '1' %}checked{% endif %}
+                   onchange="onToggle(this,'Maintenance Mode','maintenance_mode','general-ops');checkMaintenance(this)">
+            <span class="ios-slider"></span>
+          </label>
+        </div>
+      </div>
+      <div>
+        <!-- FIX: sms_enabled and email_enabled belong here ONLY (removed from Notifications panel) -->
+        <div class="toggle-row">
+          <div class="toggle-row-label">
+            <div class="tlabel">SMS Notifications</div>
+            <div class="tsub">Send SMS to members</div>
+          </div>
+          <label class="ios-toggle">
+            <input type="hidden" name="sms_enabled" value="0">
+            <input type="checkbox" name="sms_enabled" id="t-sms_enabled"
+                   value="1" {% if settings.notifications | selectattr('key','eq','sms_enabled') | map(attribute='value') | first | default('1') == '1' %}checked{% endif %}
+                   onchange="onToggle(this,'SMS Enabled','sms_enabled','general-ops')">
+            <span class="ios-slider"></span>
+          </label>
+        </div>
+        <div class="toggle-row">
+          <div class="toggle-row-label">
+            <div class="tlabel">Email Notifications</div>
+            <div class="tsub">Send emails to members</div>
+          </div>
+          <label class="ios-toggle">
+            <input type="hidden" name="email_enabled" value="0">
+            <input type="checkbox" name="email_enabled" id="t-email_enabled"
+                   value="1" {% if settings.notifications | selectattr('key','eq','email_enabled') | map(attribute='value') | first | default('1') == '1' %}checked{% endif %}
+                   onchange="onToggle(this,'Email Enabled','email_enabled','general-ops')">
+            <span class="ios-slider"></span>
+          </label>
+        </div>
+      </div>
+    </div>
+    <div class="s-alert s-alert-warn" id="maintenanceWarn" style="display:none">
+      <i class="fa fa-hard-hat"></i>
+      <span><strong>Maintenance mode is ON.</strong> All members will see a maintenance page when they try to log in.</span>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════ PANEL: M-PESA ════════════ -->
+<div class="settings-panel" id="panel-mpesa">
+  <div class="s-card" id="card-mpesa">
+    <div class="s-card-header">
+      <div class="s-card-title"><i class="fa fa-mobile-alt" style="color:#10b981"></i> M-Pesa Integration</div>
+      <span class="s-card-badge" id="badge-mpesa"><i class="fa fa-circle" style="font-size:7px"></i> Modified</span>
+    </div>
+    <div class="field-grid-2">
+      <div class="field-wrap">
+        <div class="field-label">Paybill Number <span class="field-changed-dot" id="fdot-paybill_number"></span></div>
+        <input type="text" name="paybill_number" id="f-paybill_number" class="s-input"
+               value="{{ settings.mpesa | selectattr('key','eq','paybill_number') | map(attribute='value') | first | default('123456') }}"
+               oninput="onField(this,'Paybill Number','paybill_number','mpesa')">
+        <div class="field-hint">Business shortcode for Paybill payments</div>
+      </div>
+      <div class="field-wrap">
+        <div class="field-label">Till Number <span class="field-changed-dot" id="fdot-till_number"></span></div>
+        <input type="text" name="till_number" id="f-till_number" class="s-input"
+               value="{{ settings.mpesa | selectattr('key','eq','till_number') | map(attribute='value') | first | default('654321') }}"
+               oninput="onField(this,'Till Number','till_number','mpesa')">
+        <div class="field-hint">Buy Goods Till number</div>
+      </div>
+      <div class="field-wrap">
+        <div class="field-label">Account Reference <span class="field-changed-dot" id="fdot-mpesa_account_ref"></span></div>
+        <input type="text" name="mpesa_account_ref" id="f-mpesa_account_ref" class="s-input"
+               value="{{ settings.mpesa | selectattr('key','eq','mpesa_account_ref') | map(attribute='value') | first | default('MUSS-SAVINGS') }}"
+               oninput="onField(this,'Account Reference','mpesa_account_ref','mpesa')">
+        <div class="field-hint">Reference shown to payers</div>
+      </div>
+    </div>
+
+    <div class="s-divider"><span class="s-divider-label">STK Push Credentials (Sandbox)</span></div>
+
+    <div class="s-alert s-alert-info">
+      <i class="fa fa-info-circle"></i>
+      <span>These are <strong>Safaricom Daraja API</strong> credentials for STK Push. Use sandbox keys for testing, then replace with production credentials when going live.</span>
+    </div>
+
+    <div class="field-grid-2" style="margin-top:16px">
+      <div class="field-wrap">
+        <div class="field-label">Consumer Key <span class="field-changed-dot" id="fdot-mpesa_consumer_key"></span></div>
+        <div class="pw-wrap">
+          <input type="password" name="mpesa_consumer_key" id="f-mpesa_consumer_key" class="s-input"
+                 value="{{ settings.mpesa | selectattr('key','eq','mpesa_consumer_key') | map(attribute='value') | first | default('') }}"
+                 oninput="onField(this,'M-Pesa Consumer Key','mpesa_consumer_key','mpesa')" placeholder="Daraja consumer key">
+          <button type="button" class="pw-toggle" onclick="togglePw(this)"><i class="fa fa-eye"></i></button>
+        </div>
+      </div>
+      <div class="field-wrap">
+        <div class="field-label">Consumer Secret <span class="field-changed-dot" id="fdot-mpesa_consumer_secret"></span></div>
+        <div class="pw-wrap">
+          <input type="password" name="mpesa_consumer_secret" id="f-mpesa_consumer_secret" class="s-input"
+                 value="{{ settings.mpesa | selectattr('key','eq','mpesa_consumer_secret') | map(attribute='value') | first | default('') }}"
+                 oninput="onField(this,'M-Pesa Consumer Secret','mpesa_consumer_secret','mpesa')" placeholder="Daraja consumer secret">
+          <button type="button" class="pw-toggle" onclick="togglePw(this)"><i class="fa fa-eye"></i></button>
+        </div>
+      </div>
+      <div class="field-wrap">
+        <div class="field-label">Passkey <span class="field-changed-dot" id="fdot-mpesa_passkey"></span></div>
+        <div class="pw-wrap">
+          <input type="password" name="mpesa_passkey" id="f-mpesa_passkey" class="s-input"
+                 value="{{ settings.mpesa | selectattr('key','eq','mpesa_passkey') | map(attribute='value') | first | default('') }}"
+                 oninput="onField(this,'M-Pesa Passkey','mpesa_passkey','mpesa')" placeholder="STK Push passkey">
+          <button type="button" class="pw-toggle" onclick="togglePw(this)"><i class="fa fa-eye"></i></button>
+        </div>
+      </div>
+      <div class="field-wrap">
+        <div class="field-label">Callback URL <span class="field-changed-dot" id="fdot-mpesa_callback_url"></span></div>
+        <input type="text" name="mpesa_callback_url" id="f-mpesa_callback_url" class="s-input"
+               value="{{ settings.mpesa | selectattr('key','eq','mpesa_callback_url') | map(attribute='value') | first | default('') }}"
+               oninput="onField(this,'Callback URL','mpesa_callback_url','mpesa')" placeholder="https://yourdomain.com/api/mpesa/callback">
+        <div class="field-hint">Must be publicly accessible HTTPS URL</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════ PANEL: LOANS ════════════ -->
+<div class="settings-panel" id="panel-loans">
+  <div class="s-card" id="card-loans">
+    <div class="s-card-header">
+      <div class="s-card-title"><i class="fa fa-hand-holding-usd" style="color:var(--blue)"></i> Loan Parameters</div>
+      <span class="s-card-badge" id="badge-loans"><i class="fa fa-circle" style="font-size:7px"></i> Modified</span>
+    </div>
+    <div class="field-grid-3">
+      <div class="field-wrap">
+        <div class="field-label">Interest Rate (% p.a.) <span class="field-changed-dot" id="fdot-loan_interest_rate"></span></div>
+        <input type="number" name="loan_interest_rate" id="f-loan_interest_rate" class="s-input"
+               step="0.5" min="0" max="100"
+               value="{{ settings.loans | selectattr('key','eq','loan_interest_rate') | map(attribute='value') | first | default('12') }}"
+               oninput="onField(this,'Loan Interest Rate','loan_interest_rate','loans');updateLoanCalc()">
+        <div class="field-hint">Annual rate applied to all loans</div>
+      </div>
+      <div class="field-wrap">
+        <div class="field-label">Max Loan Multiplier <span class="field-changed-dot" id="fdot-max_loan_multiplier"></span></div>
+        <input type="number" name="max_loan_multiplier" id="f-max_loan_multiplier" class="s-input"
+               step="0.5" min="1" max="10"
+               value="{{ settings.loans | selectattr('key','eq','max_loan_multiplier') | map(attribute='value') | first | default('3') }}"
+               oninput="onField(this,'Loan Multiplier','max_loan_multiplier','loans');updateLoanCalc()">
+        <div class="field-hint">× member savings balance</div>
+      </div>
+      <div class="field-wrap">
+        <div class="field-label">Processing Fee (%) <span class="field-changed-dot" id="fdot-processing_fee_rate"></span></div>
+        <input type="number" name="processing_fee_rate" id="f-processing_fee_rate" class="s-input"
+               step="0.1" min="0" max="10"
+               value="{{ settings.loans | selectattr('key','eq','processing_fee_rate') | map(attribute='value') | first | default('1') }}"
+               oninput="onField(this,'Processing Fee','processing_fee_rate','loans');updateLoanCalc()">
+        <div class="field-hint">One-time fee on disbursement</div>
+      </div>
+      <div class="field-wrap">
+        <div class="field-label">Min Savings to Qualify (KES) <span class="field-changed-dot" id="fdot-min_savings_for_loan"></span></div>
+        <input type="number" name="min_savings_for_loan" id="f-min_savings_for_loan" class="s-input"
+               step="100" min="0"
+               value="{{ settings.loans | selectattr('key','eq','min_savings_for_loan') | map(attribute='value') | first | default('1000') }}"
+               oninput="onField(this,'Min Savings for Loan','min_savings_for_loan','loans')">
+      </div>
+    </div>
+
+    <!-- Live loan calculator preview -->
+    <div class="calc-box">
+      <div class="calc-title"><i class="fa fa-calculator" style="margin-right:6px"></i>Live Preview — Sample Loan (KES 50,000, 12 months)</div>
+      <div class="calc-row">
+        <span class="calc-label">Principal</span>
+        <span class="calc-val">KES 50,000</span>
+      </div>
+      <div class="calc-row">
+        <span class="calc-label">Monthly interest (<span id="cv-rate">12</span>% p.a.)</span>
+        <span class="calc-val" id="cv-interest">KES 500</span>
+      </div>
+      <div class="calc-row">
+        <span class="calc-label">Processing fee (<span id="cv-fee">1</span>%)</span>
+        <span class="calc-val" id="cv-proc-fee">KES 500</span>
+      </div>
+      <div class="calc-row">
+        <span class="calc-label">Monthly repayment</span>
+        <span class="calc-val" id="cv-monthly">KES 4,667</span>
+      </div>
+      <div class="calc-row">
+        <span class="calc-label">Total repayable</span>
+        <span class="calc-val" id="cv-total">KES 56,500</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════ PANEL: SAVINGS & SHARES ════════════ -->
+<div class="settings-panel" id="panel-savings">
+  <div class="s-card" id="card-savings">
+    <div class="s-card-header">
+      <div class="s-card-title"><i class="fa fa-piggy-bank" style="color:#10b981"></i> Savings Configuration</div>
+      <span class="s-card-badge" id="badge-savings"><i class="fa fa-circle" style="font-size:7px"></i> Modified</span>
+    </div>
+    <div class="field-grid-2">
+      <div class="field-wrap">
+        <div class="field-label">Savings Interest Rate (% p.a.) <span class="field-changed-dot" id="fdot-savings_interest_rate"></span></div>
+        <input type="number" name="savings_interest_rate" id="f-savings_interest_rate" class="s-input"
+               step="0.5" min="0" max="50"
+               value="{{ settings.savings | selectattr('key','eq','savings_interest_rate') | map(attribute='value') | first | default('5') }}"
+               oninput="onField(this,'Savings Interest Rate','savings_interest_rate','savings')">
+        <div class="field-hint">Annual return credited to members</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="s-card" id="card-shares">
+    <div class="s-card-header">
+      <div class="s-card-title"><i class="fa fa-chart-pie" style="color:#7c3aed"></i> Shares & Dividends</div>
+      <span class="s-card-badge" id="badge-shares"><i class="fa fa-circle" style="font-size:7px"></i> Modified</span>
+    </div>
+    <div class="field-grid-2">
+      <div class="field-wrap">
+        <div class="field-label">Value per Share (KES) <span class="field-changed-dot" id="fdot-share_value"></span></div>
+        <input type="number" name="share_value" id="f-share_value" class="s-input"
+               step="50" min="0"
+               value="{{ settings.shares | selectattr('key','eq','share_value') | map(attribute='value') | first | default('500') }}"
+               oninput="onField(this,'Share Value','share_value','savings')">
+        <div class="field-hint">KES per unit share</div>
+      </div>
+      <div class="field-wrap">
+        <div class="field-label">Annual Dividend Rate (%) <span class="field-changed-dot" id="fdot-dividend_rate"></span></div>
+        <input type="number" name="dividend_rate" id="f-dividend_rate" class="s-input"
+               step="0.5" min="0" max="100"
+               value="{{ settings.shares | selectattr('key','eq','dividend_rate') | map(attribute='value') | first | default('8') }}"
+               oninput="onField(this,'Dividend Rate','dividend_rate','savings')">
+        <div class="field-hint">Applied on total shares held</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════ PANEL: NOTIFICATIONS ════════════ -->
+<div class="settings-panel" id="panel-notifications">
+  <div class="s-card" id="card-notifications">
+    <div class="s-card-header">
+      <div class="s-card-title"><i class="fa fa-bell" style="color:#f59e0b"></i> Notification Triggers</div>
+      <span class="s-card-badge" id="badge-notifications"><i class="fa fa-circle" style="font-size:7px"></i> Modified</span>
+    </div>
+    <!-- FIX: sms_enabled / email_enabled removed from here — they live in General panel only.
+         These display-only rows mirror the actual toggles above for UX reference. -->
+    <div class="s-alert s-alert-info" style="margin-bottom:16px">
+      <i class="fa fa-info-circle"></i>
+      <span>SMS and Email master switches are controlled under the <strong>General → System Switches</strong> tab.</span>
+    </div>
+    <div class="toggle-grid">
+      <div>
+        <div class="toggle-row">
+          <div class="toggle-row-label">
+            <div class="tlabel">Loan Approved Alert</div>
+            <div class="tsub">Notify member + guarantors</div>
+          </div>
+          <label class="ios-toggle">
+            <input type="hidden" name="notify_loan_approved" value="0">
+            <input type="checkbox" name="notify_loan_approved" value="1" checked
+                   onchange="onToggle(this,'Loan Approved Alert','notify_loan_approved','notifications')">
+            <span class="ios-slider"></span>
+          </label>
+        </div>
+        <div class="toggle-row">
+          <div class="toggle-row-label">
+            <div class="tlabel">Loan Rejected Alert</div>
+            <div class="tsub">Notify applicant on rejection</div>
+          </div>
+          <label class="ios-toggle">
+            <input type="hidden" name="notify_loan_rejected" value="0">
+            <input type="checkbox" name="notify_loan_rejected" value="1" checked
+                   onchange="onToggle(this,'Loan Rejected Alert','notify_loan_rejected','notifications')">
+            <span class="ios-slider"></span>
+          </label>
+        </div>
+        <div class="toggle-row">
+          <div class="toggle-row-label">
+            <div class="tlabel">Payment Received</div>
+            <div class="tsub">Confirm deposits & repayments</div>
+          </div>
+          <label class="ios-toggle">
+            <input type="hidden" name="notify_payment" value="0">
+            <input type="checkbox" name="notify_payment" value="1" checked
+                   onchange="onToggle(this,'Payment Received Alert','notify_payment','notifications')">
+            <span class="ios-slider"></span>
+          </label>
+        </div>
+        <div class="toggle-row">
+          <div class="toggle-row-label">
+            <div class="tlabel">Due Date Reminder</div>
+            <div class="tsub">3 days before repayment date</div>
+          </div>
+          <label class="ios-toggle">
+            <input type="hidden" name="notify_due_reminder" value="0">
+            <input type="checkbox" name="notify_due_reminder" value="1" checked
+                   onchange="onToggle(this,'Due Date Reminder','notify_due_reminder','notifications')">
+            <span class="ios-slider"></span>
+          </label>
+        </div>
+      </div>
+      <div>
+        <div class="toggle-row">
+          <div class="toggle-row-label">
+            <div class="tlabel">Welcome Message</div>
+            <div class="tsub">Send to new members on signup</div>
+          </div>
+          <label class="ios-toggle">
+            <input type="hidden" name="notify_welcome" value="0">
+            <input type="checkbox" name="notify_welcome" value="1" checked
+                   onchange="onToggle(this,'Welcome Message','notify_welcome','notifications')">
+            <span class="ios-slider"></span>
+          </label>
+        </div>
+        <div class="toggle-row">
+          <div class="toggle-row-label">
+            <div class="tlabel">Monthly Statement</div>
+            <div class="tsub">Auto-send at end of month</div>
+          </div>
+          <label class="ios-toggle">
+            <input type="hidden" name="notify_monthly_stmt" value="0">
+            <input type="checkbox" name="notify_monthly_stmt" value="1"
+                   onchange="onToggle(this,'Monthly Statement','notify_monthly_stmt','notifications')">
+            <span class="ios-slider"></span>
+          </label>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════ PANEL: SECURITY ════════════ -->
+<div class="settings-panel" id="panel-security">
+  <div class="s-card" id="card-security">
+    <div class="s-card-header">
+      <div class="s-card-title"><i class="fa fa-shield-alt" style="color:#ef4444"></i> Authentication & Access</div>
+      <span class="s-card-badge" id="badge-security"><i class="fa fa-circle" style="font-size:7px"></i> Modified</span>
+    </div>
+    <div class="toggle-grid" style="margin-bottom:16px">
+      <div>
+        <div class="toggle-row">
+          <div class="toggle-row-label">
+            <div class="tlabel">Mandatory 2FA</div>
+            <div class="tsub">Require for all members</div>
+          </div>
+          <label class="ios-toggle">
+            <input type="hidden" name="2fa_enabled" value="0">
+            <input type="checkbox" name="2fa_enabled" id="t-2fa" value="1"
+                   {% if settings.security | selectattr('key','eq','2fa_enabled') | map(attribute='value') | first | default('0') == '1' %}checked{% endif %}
+                   onchange="onToggle(this,'Mandatory 2FA','2fa_enabled','security');check2FA(this)">
+            <span class="ios-slider"></span>
+          </label>
+        </div>
+        <div class="toggle-row">
+          <div class="toggle-row-label">
+            <div class="tlabel">Session Timeout</div>
+            <div class="tsub">Auto-logout inactive users</div>
+          </div>
+          <label class="ios-toggle">
+            <input type="hidden" name="session_timeout_enabled" value="0">
+            <input type="checkbox" name="session_timeout_enabled" value="1" checked
+                   onchange="onToggle(this,'Session Timeout','session_timeout_enabled','security')">
+            <span class="ios-slider"></span>
+          </label>
+        </div>
+      </div>
+      <div>
+        <div class="toggle-row">
+          <div class="toggle-row-label">
+            <div class="tlabel">Login Rate Limiting</div>
+            <div class="tsub">Block after failed attempts</div>
+          </div>
+          <label class="ios-toggle">
+            <input type="hidden" name="rate_limit_login" value="0">
+            <input type="checkbox" name="rate_limit_login" value="1" checked
+                   onchange="onToggle(this,'Login Rate Limiting','rate_limit_login','security')">
+            <span class="ios-slider"></span>
+          </label>
+        </div>
+        <div class="toggle-row">
+          <div class="toggle-row-label">
+            <div class="tlabel">Audit Logging</div>
+            <div class="tsub">Log all admin actions</div>
+          </div>
+          <label class="ios-toggle">
+            <input type="hidden" name="audit_logging" value="0">
+            <input type="checkbox" name="audit_logging" value="1" checked
+                   onchange="onToggle(this,'Audit Logging','audit_logging','security')">
+            <span class="ios-slider"></span>
+          </label>
+        </div>
+      </div>
+    </div>
+
+    <div class="field-grid-3">
+      <div class="field-wrap">
+        <div class="field-label">Session Timeout (mins) <span class="field-changed-dot" id="fdot-session_timeout_mins"></span></div>
+        <input type="number" name="session_timeout_mins" id="f-session_timeout_mins" class="s-input"
+               step="5" min="5" max="480" value="30"
+               oninput="onField(this,'Session Timeout','session_timeout_mins','security')">
+      </div>
+      <div class="field-wrap">
+        <div class="field-label">Max Login Attempts <span class="field-changed-dot" id="fdot-max_login_attempts"></span></div>
+        <input type="number" name="max_login_attempts" id="f-max_login_attempts" class="s-input"
+               step="1" min="3" max="20" value="5"
+               oninput="onField(this,'Max Login Attempts','max_login_attempts','security')">
+      </div>
+      <div class="field-wrap">
+        <div class="field-label">Password Min Length <span class="field-changed-dot" id="fdot-pw_min_length"></span></div>
+        <input type="number" name="pw_min_length" id="f-pw_min_length" class="s-input"
+               step="1" min="6" max="32" value="8"
+               oninput="onField(this,'Password Min Length','pw_min_length','security')">
+      </div>
+    </div>
+
+    <div class="s-alert s-alert-warn" id="twoFAWarn" style="display:none">
+      <i class="fa fa-exclamation-triangle"></i>
+      <span><strong>Mandatory 2FA is enabled.</strong> All members will be required to enter a one-time code on every login. Ensure SMS notifications are active under General Settings.</span>
+    </div>
+  </div>
+
+  <!-- Admin Credentials -->
+  <div class="s-card">
+    <div class="s-card-header">
+      <div class="s-card-title"><i class="fa fa-key" style="color:var(--navy)"></i> Default Admin Credentials</div>
+    </div>
+    <div class="s-alert s-alert-danger" style="margin-bottom:0">
+      <i class="fa fa-exclamation-circle"></i>
+      <span><strong>Change these immediately in production!</strong> Default credentials are publicly known and must be rotated before going live.</span>
+    </div>
+    <div class="cred-grid">
+      <div class="cred-box">
+        <div class="clabel">Email</div>
+        <div class="cval">admin@muss.co.ke</div>
+      </div>
+      <div class="cred-box">
+        <div class="clabel">Default Password</div>
+        <div class="cval red">Admin@MUSS2025</div>
+      </div>
+      <div class="cred-box">
+        <div class="clabel">Member No.</div>
+        <div class="cval">MUSS000000</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+</form><!-- end mainSettingsForm -->
+
+<!-- ════════════ ACTIVITY LOG ════════════ -->
+<div class="activity-card">
+  <div class="activity-header">
+    <div class="activity-title">
+      <i class="fa fa-wave-square"></i> Live Activity Log
+    </div>
+    <button type="button" class="btn-clear-log" onclick="clearActivityLog()"><i class="fa fa-trash-alt" style="margin-right:5px"></i>Clear</button>
+  </div>
+  <div class="log-stream" id="logStream">
+    <div class="log-empty" id="logEmpty"><i class="fa fa-satellite-dish" style="margin-right:8px"></i>No activity yet — make a change above</div>
+  </div>
+</div>
+
+<!-- ═══════════ JAVASCRIPT ═══════════ -->
+<script>
+(function(){
+  /* ── STATE ── */
+  const S = {
+    changes: new Map(),
+    sections: new Set(),
+    savedCount: 0,
+    originalValues: {},
+    autoSaveTimer: null,
+  };
+
+  /* ── CAPTURE ORIGINAL VALUES on load ── */
+  document.querySelectorAll('.s-input').forEach(el => {
+    if (el.name) S.originalValues[el.name] = el.value;
+  });
+  /* FIX: only capture the FIRST checkbox for each name to avoid duplicate key collisions */
+  const seenCb = new Set();
+  document.querySelectorAll('input[type=checkbox]').forEach(el => {
+    if (el.name && !seenCb.has(el.name)) {
+      seenCb.add(el.name);
+      S.originalValues[el.name] = el.checked ? '1' : '0';
+    }
+  });
+
+  /* ── HELPERS ── */
+  function ts() {
+    return new Date().toLocaleTimeString('en-KE', {hour:'2-digit', minute:'2-digit', second:'2-digit'});
+  }
+  function fmt(n) {
+    return new Intl.NumberFormat('en-KE').format(Math.round(n));
+  }
+
+  function addLog(msg, type='change') {
+    const stream = document.getElementById('logStream');
+    const empty  = document.getElementById('logEmpty');
+    if (empty) empty.remove();
+    const iconMap = { change:'~', save:'✓', warn:'!', discard:'↺' };
+    const entry = document.createElement('div');
+    entry.className = `log-entry log-${type}`;
+    entry.innerHTML = `
+      <div class="log-icon log-icon-${type}">${iconMap[type]||'•'}</div>
+      <span class="log-text">${msg}</span>
+      <span class="log-time">${ts()}</span>`;
+    stream.insertBefore(entry, stream.firstChild);
+    if (stream.children.length > 30) stream.removeChild(stream.lastChild);
+  }
+
+  function updateUI() {
+    const n   = S.changes.size;
+    const sec = S.sections.size;
+
+    document.getElementById('mPending').textContent  = n;
+    document.getElementById('mSections').textContent = sec;
+    document.getElementById('mSaved').textContent    = S.savedCount;
+
+    const dot    = document.getElementById('statusDot');
+    const txt    = document.getElementById('statusText');
+    const bar    = document.getElementById('actionBar');
+    const disc   = document.getElementById('discardBtn');
+    const badge  = document.getElementById('changeBadge');
+    const banner = document.getElementById('unsavedBanner');
+
+    dot.className = 'status-dot ' + (n > 0 ? 'changed' : 'idle');
+    txt.className = 'save-status-text ' + (n > 0 ? 'changed' : 'idle');
+    txt.textContent = n > 0 ? `${n} unsaved change${n>1?'s':''}` : 'No pending changes';
+    bar.classList.toggle('has-changes', n > 0);
+
+    document.getElementById('changeCount').textContent = n;
+    badge.classList.toggle('visible', n > 0);
+    banner.classList.toggle('visible', n > 0);
+    document.getElementById('bannerCount').textContent    = n;
+    document.getElementById('bannerSections').textContent = sec;
+
+    /* FIX: Save button is always enabled — discard only activates when changes exist */
+    disc.classList.toggle('active', n > 0);
+
+    /* per-section badges + card borders */
+    ['general','general-ops','mpesa','loans','savings','shares','notifications','security'].forEach(s => {
+      const b = document.getElementById('badge-' + s);
+      const c = document.getElementById('card-' + s);
+      const hasSec = [...S.changes.values()].some(ch => ch.section === s);
+      if (b) b.classList.toggle('visible', hasSec);
+      if (c) c.classList.toggle('has-changes', hasSec);
+    });
+
+    /* tab dots */
+    const TAB_SECTIONS = {
+      general: ['general','general-ops'],
+      mpesa: ['mpesa'],
+      loans: ['loans'],
+      savings: ['savings','shares'],
+      notifications: ['notifications'],
+      security: ['security'],
+    };
+    Object.entries(TAB_SECTIONS).forEach(([tab, secs]) => {
+      const d = document.getElementById('tdot-' + tab);
+      if (d) d.classList.toggle('visible', secs.some(s =>
+        [...S.changes.values()].some(c => c.section === s)
+      ));
+    });
+  }
+
+  /* ── FIELD CHANGE ── */
+  window.onField = function(el, label, key, section) {
+    const orig = S.originalValues[el.name] ?? '';
+    const changed = el.value !== orig;
+    el.classList.toggle('field-changed', changed);
+    const dot = document.getElementById('fdot-' + key);
+    if (dot) dot.classList.toggle('visible', changed);
+
+    if (changed) {
+      S.changes.set(key, { label, section, newVal: el.value });
+      S.sections.add(section);
+    } else {
+      S.changes.delete(key);
+      rebuildSections();
+    }
+    addLog(`<strong>${label}</strong> changed to <strong>${el.value || '(empty)'}</strong>`);
+    updateUI();
+    scheduleAutoSaveHint();
+  };
+
+  /* ── TOGGLE CHANGE ── */
+  window.onToggle = function(el, label, key, section) {
+    const orig = S.originalValues[key] ?? '0';
+    const val  = el.checked ? '1' : '0';
+    const changed = val !== orig;
+    const slider = el.nextElementSibling;
+    if (slider) slider.classList.toggle('field-changed', changed);
+
+    if (changed) {
+      S.changes.set(key, { label, section, newVal: val });
+      S.sections.add(section);
+    } else {
+      S.changes.delete(key);
+      rebuildSections();
+    }
+    addLog(`<strong>${label}</strong> → <strong>${el.checked ? 'Enabled' : 'Disabled'}</strong>`);
+    updateUI();
+    scheduleAutoSaveHint();
+  };
+
+  function rebuildSections() {
+    S.sections.clear();
+    S.changes.forEach(c => S.sections.add(c.section));
+  }
+
+  /* ── PASSWORD TOGGLE ── */
+  window.togglePw = function(btn) {
+    const inp = btn.previousElementSibling;
+    const show = inp.type === 'password';
+    inp.type = show ? 'text' : 'password';
+    btn.querySelector('i').className = show ? 'fa fa-eye-slash' : 'fa fa-eye';
+  };
+
+  /* ── TAB SWITCH ── */
+  window.switchTab = function(tab, btn) {
+    document.querySelectorAll('.stab').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.settings-panel').forEach(p => p.classList.remove('active'));
+    btn.classList.add('active');
+    const panel = document.getElementById('panel-' + tab);
+    if (panel) panel.classList.add('active');
+  };
+
+  /* ── LOAN CALCULATOR ── */
+  window.updateLoanCalc = function() {
+    const rate      = parseFloat(document.getElementById('f-loan_interest_rate')?.value) || 12;
+    const fee       = parseFloat(document.getElementById('f-processing_fee_rate')?.value) || 1;
+    const principal = 50000;
+    const months    = 12;
+    const monthlyRate = rate / 100 / 12;
+    const monthly = principal * monthlyRate / (1 - Math.pow(1 + monthlyRate, -months));
+    const totalRepay = monthly * months + (principal * fee / 100);
+
+    const s = (id, txt) => { const el = document.getElementById(id); if(el) el.textContent = txt; };
+    s('cv-rate',     rate);
+    s('cv-fee',      fee);
+    s('cv-interest', 'KES ' + fmt(principal * (rate/100/12)));
+    s('cv-proc-fee', 'KES ' + fmt(principal * fee / 100));
+    s('cv-monthly',  'KES ' + fmt(monthly));
+    s('cv-total',    'KES ' + fmt(totalRepay));
+  };
+  updateLoanCalc();
+
+  /* ── MAINTENANCE CHECK ── */
+  window.checkMaintenance = function(el) {
+    const warn = document.getElementById('maintenanceWarn');
+    const sub  = document.getElementById('maintenance-sub');
+    if (warn) warn.style.display = el.checked ? 'flex' : 'none';
+    if (sub)  sub.textContent = el.checked ? '⚠ Portal currently locked' : 'Member portal accessible';
+    if (el.checked) addLog('<strong>Warning:</strong> Maintenance mode enabled — member portal is now locked', 'warn');
+  };
+  const mEl = document.getElementById('t-maintenance_mode');
+  if (mEl && mEl.checked) checkMaintenance(mEl);
+
+  /* ── 2FA CHECK ── */
+  window.check2FA = function(el) {
+    const warn = document.getElementById('twoFAWarn');
+    if (warn) warn.style.display = el.checked ? 'flex' : 'none';
+    if (el.checked) addLog('<strong>Security:</strong> Mandatory 2FA enabled — verify SMS service is active', 'warn');
+  };
+  const tfaEl = document.getElementById('t-2fa');
+  if (tfaEl && tfaEl.checked) {
+    const w = document.getElementById('twoFAWarn');
+    if (w) w.style.display = 'flex';
+  }
+
+  /* ── AUTO-SAVE HINT ── */
+  function scheduleAutoSaveHint() {
+    clearTimeout(S.autoSaveTimer);
+    S.autoSaveTimer = setTimeout(() => {
+      if (S.changes.size > 0) {
+        const txt = document.getElementById('statusText');
+        if (txt) txt.textContent = "Don't forget to save!";
+      }
+    }, 8000);
+  }
+
+  /* ── SAVE: hook the form submit for visual feedback ── */
+  const form = document.getElementById('mainSettingsForm');
+  if (form) {
+    form.addEventListener('submit', function() {
+      const btn = document.getElementById('saveBtn');
+      const dot = document.getElementById('statusDot');
+      const txt = document.getElementById('statusText');
+      if (btn) { btn.classList.add('saving-state'); btn.innerHTML = '<i class="fa fa-spinner fa-spin"></i> Saving…'; }
+      if (dot) dot.className = 'status-dot saving';
+      if (txt) { txt.textContent = 'Saving settings…'; txt.className = 'save-status-text saving'; }
+      addLog(`Saving <strong>${S.changes.size || 'all'}</strong> settings…`, 'save');
+    });
+  }
+
+  /* ── DISCARD ALL ── */
+  window.discardChanges = function() {
+    if (S.changes.size === 0) return;
+    const count = S.changes.size;
+    document.querySelectorAll('.s-input.field-changed').forEach(el => {
+      el.value = S.originalValues[el.name] ?? el.value;
+      el.classList.remove('field-changed');
+    });
+    document.querySelectorAll('.field-changed-dot.visible').forEach(d => d.classList.remove('visible'));
+    document.querySelectorAll('.ios-slider.field-changed').forEach(s => s.classList.remove('field-changed'));
+    S.changes.clear();
+    S.sections.clear();
+    addLog(`Discarded <strong>${count}</strong> change(s)`, 'discard');
+    updateUI();
+    updateLoanCalc();
+    const btn = document.getElementById('saveBtn');
+    if (btn) btn.innerHTML = '<i class="fa fa-save"></i> Save All Settings';
+  };
+
+  /* ── CLEAR LOG ── */
+  window.clearActivityLog = function() {
+    const stream = document.getElementById('logStream');
+    stream.innerHTML = '<div class="log-empty" id="logEmpty"><i class="fa fa-satellite-dish" style="margin-right:8px"></i>Log cleared</div>';
+  };
+
+  /* ── INIT ── */
+  updateUI();
+
+})();
+</script>
+{% endblock %}

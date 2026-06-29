@@ -1,0 +1,199 @@
+{% extends "base.html" %}
+{% block title %}Loan Management – MUSS SACCO Admin{% endblock %}
+{% block page_title %}Loan Management{% endblock %}
+{% block page_sub %}Review applications, approve & track active loans{% endblock %}
+
+{% block content %}
+<!-- Status Tabs -->
+<div style="display:flex;gap:6px;margin-bottom:20px;flex-wrap:wrap">
+  {% for s, label, count_style in [('pending','⏳ Pending','badge-warning'),('approved','✅ Approved','badge-success'),('rejected','❌ Rejected','badge-danger'),('all','📋 All Applications','badge-gray')] %}
+  <a href="?status={{ s }}" class="btn {% if status_f == s %}btn-primary{% else %}btn-secondary{% endif %}" style="font-size:13px">
+    {{ label }}
+    {% if s == 'pending' and applications %}<span class="badge {{ count_style }}" style="margin-left:4px">{{ applications|length }}</span>{% endif %}
+  </a>
+  {% endfor %}
+  <a href="/admin/reports/export?type=loans" class="btn btn-secondary" style="margin-left:auto"><i class="fa fa-download"></i> Export CSV</a>
+</div>
+
+<!-- Applications Table -->
+<div class="card" style="padding:0;overflow:hidden;margin-bottom:24px">
+  <div style="padding:16px 24px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between">
+    <div class="card-title" style="margin-bottom:0"><i class="fa fa-file-alt"></i> Loan Applications – {{ status_f.title() }}</div>
+    <span style="font-size:13px;color:var(--gray)">{{ applications|length }} application{{ 's' if applications|length != 1 else '' }}</span>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>Application No.</th><th>Member</th><th>Product</th><th>Amount</th><th>Term</th><th>Savings</th><th>Applied</th><th>Status</th><th>Actions</th></tr>
+      </thead>
+      <tbody>
+        {% if applications %}
+        {% for app in applications %}
+        <tr>
+          <td><code style="font-size:12px;background:var(--off);padding:3px 8px;border-radius:6px">{{ app.application_no }}</code></td>
+          <td>
+            <div style="font-weight:600;color:var(--navy)">{{ app.full_name }}</div>
+            <div style="font-size:11px;color:var(--gray)">{{ app.member_no }} · {{ app.phone }}</div>
+          </td>
+          <td style="font-size:13px;font-weight:600">{{ app.product_name }}</td>
+          <td style="font-family:'Outfit',sans-serif;font-weight:700;color:var(--blue)">KES {{ '{:,.0f}'.format(app.amount_requested) }}</td>
+          <td style="font-size:13px">{{ app.term_months }} mo.</td>
+          <td style="font-family:'Outfit',sans-serif;font-weight:600;color:var(--green)">KES {{ '{:,.0f}'.format(app.member_savings or 0) }}</td>
+          <td style="font-size:12px;color:var(--gray)">{{ app.applied_date[:10] }}</td>
+          <td>
+            <span class="badge {% if app.status=='approved' %}badge-success{% elif app.status=='rejected' %}badge-danger{% elif app.status=='pending' %}badge-warning{% else %}badge-info{% endif %}">
+              {{ app.status.title() }}
+            </span>
+          </td>
+          <td>
+            <div style="display:flex;gap:6px">
+              {% if app.status == 'pending' %}
+              <button class="btn btn-xs btn-success" onclick="openApprove({{ app.loan_id }}, {{ app.amount_requested }}, '{{ app.full_name }}', '{{ app.application_no }}', {{ app.term_months }})"><i class="fa fa-check"></i></button>
+              <button class="btn btn-xs btn-danger" onclick="openReject({{ app.loan_id }}, '{{ app.full_name }}')"><i class="fa fa-times"></i></button>
+              {% endif %}
+              <a href="/admin/member/{{ app.member_id }}" class="btn btn-xs btn-secondary"><i class="fa fa-eye"></i></a>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+        {% else %}
+        <tr><td colspan="9"><div class="empty-state"><div class="empty-icon">📋</div><div class="empty-title">No {{ status_f }} applications</div></div></td></tr>
+        {% endif %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Active Loans Portfolio -->
+<div class="card" style="padding:0;overflow:hidden">
+  <div style="padding:16px 24px;border-bottom:1px solid var(--border)">
+    <div class="card-title" style="margin-bottom:0"><i class="fa fa-hand-holding-usd" style="color:var(--green)"></i> Active Loan Portfolio</div>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>Member</th><th>Product</th><th>Principal</th><th>Outstanding</th><th>Paid</th><th>Rate</th><th>Next Payment</th><th>Progress</th></tr>
+      </thead>
+      <tbody>
+        {% if active_loans %}
+        {% for loan in active_loans %}
+        {% set pct = ((loan.amount_paid / loan.total_amount) * 100)|round|int if loan.total_amount > 0 else 0 %}
+        <tr>
+          <td>
+            <div style="font-weight:600;color:var(--navy)">{{ loan.full_name }}</div>
+            <div style="font-size:11px;color:var(--gray)">{{ loan.member_no }}</div>
+          </td>
+          <td style="font-size:13px;font-weight:600">{{ loan.product_name }}</td>
+          <td style="font-family:'Outfit',sans-serif;font-weight:700">KES {{ '{:,.0f}'.format(loan.principal) }}</td>
+          <td style="font-family:'Outfit',sans-serif;font-weight:700;color:var(--red)">KES {{ '{:,.0f}'.format(loan.outstanding) }}</td>
+          <td style="font-family:'Outfit',sans-serif;font-weight:600;color:var(--green)">KES {{ '{:,.0f}'.format(loan.amount_paid) }}</td>
+          <td><span class="badge badge-info">{{ loan.interest_rate }}%</span></td>
+          <td style="font-size:12px;{% if loan.next_payment_date and loan.next_payment_date < now.strftime('%Y-%m-%d') %}color:var(--red);font-weight:700{% else %}color:var(--gray){% endif %}">
+            {{ loan.next_payment_date or 'N/A' }}
+            {% if loan.next_payment_date and loan.next_payment_date < now.strftime('%Y-%m-%d') %}
+            <span class="badge badge-danger" style="font-size:9px">Overdue</span>
+            {% endif %}
+          </td>
+          <td style="min-width:120px">
+            <div style="display:flex;align-items:center;gap:8px">
+              <div class="progress" style="flex:1"><div class="progress-bar" style="width:{{ pct }}%"></div></div>
+              <span style="font-size:11px;font-weight:700;color:var(--navy);min-width:30px">{{ pct }}%</span>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+        {% else %}
+        <tr><td colspan="8"><div class="empty-state"><div class="empty-icon">🎉</div><div class="empty-title">No active loans</div></div></td></tr>
+        {% endif %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Approve Modal -->
+<div class="modal-backdrop" id="approveModal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">✅ Approve Loan Application</div>
+      <button class="modal-close" onclick="closeModal('approveModal')"><i class="fa fa-times"></i></button>
+    </div>
+    <div class="alert alert-info" style="margin-bottom:20px"><i class="fa fa-info-circle"></i><span>Approving for: <strong id="aName"></strong> | Ref: <strong id="aRef"></strong></span></div>
+    <form method="POST" id="approveForm">
+      <input type="hidden" name="action" value="approve">
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Approved Amount (KES) *</label>
+          <div class="input-group"><span class="input-group-text">KES</span><input type="number" name="amount_approved" id="aAmt" class="form-control" required step="1"></div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Interest Rate (% p.a.) *</label>
+          <input type="number" name="interest_rate" class="form-control" value="{{ settings.loan_interest_rate }}" step="0.1" required>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Repayment Term (Months) *</label>
+        <input type="number" name="term_months" id="aTerm" class="form-control" required>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Notes (Optional)</label>
+        <textarea name="notes" class="form-control" rows="2" placeholder="Internal approval notes..."></textarea>
+      </div>
+      <div style="display:flex;gap:12px">
+        <button type="submit" class="btn btn-success" style="flex:1;justify-content:center"><i class="fa fa-check"></i> Confirm Approval</button>
+        <button type="button" class="btn btn-secondary" onclick="closeModal('approveModal')">Cancel</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Reject Modal -->
+<div class="modal-backdrop" id="rejectModal">
+  <div class="modal" style="max-width:440px">
+    <div class="modal-header">
+      <div class="modal-title">❌ Reject Loan Application</div>
+      <button class="modal-close" onclick="closeModal('rejectModal')"><i class="fa fa-times"></i></button>
+    </div>
+    <div class="alert alert-danger" style="margin-bottom:20px"><i class="fa fa-exclamation-circle"></i><span>Rejecting for: <strong id="rName"></strong>. Member will be notified by SMS & email.</span></div>
+    <form method="POST" id="rejectForm">
+      <input type="hidden" name="action" value="reject">
+      <div class="form-group">
+        <label class="form-label">Rejection Reason *</label>
+        <select name="reason" class="form-control" required>
+          <option value="">Select reason...</option>
+          <option>Insufficient savings balance</option>
+          <option>Outstanding loan balance too high</option>
+          <option>Incomplete documentation</option>
+          <option>Does not meet eligibility criteria</option>
+          <option>Exceeded loan limit</option>
+          <option>Poor repayment history</option>
+          <option>Account not verified</option>
+          <option>Loan purpose not acceptable</option>
+          <option>Other</option>
+        </select>
+      </div>
+      <div style="display:flex;gap:12px">
+        <button type="submit" class="btn btn-danger" style="flex:1;justify-content:center"><i class="fa fa-times"></i> Confirm Rejection</button>
+        <button type="button" class="btn btn-secondary" onclick="closeModal('rejectModal')">Cancel</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function openApprove(id, amount, name, ref, term) {
+  document.getElementById('approveForm').action = `/admin/loan/${id}/action`;
+  document.getElementById('aName').textContent = name;
+  document.getElementById('aRef').textContent = ref;
+  document.getElementById('aAmt').value = amount;
+  document.getElementById('aTerm').value = term;
+  openModal('approveModal');
+}
+function openReject(id, name) {
+  document.getElementById('rejectForm').action = `/admin/loan/${id}/action`;
+  document.getElementById('rName').textContent = name;
+  openModal('rejectModal');
+}
+</script>
+{% endblock %}

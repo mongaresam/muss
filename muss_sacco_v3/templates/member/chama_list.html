@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% block title %}My Chamas – MUSS SACCO{% endblock %}
+{% block page_title %}My Chamas{% endblock %}
+{% block page_sub %}Merry-go-round, table banking &amp; group savings{% endblock %}
+
+{% block extra_head %}
+<style>
+.chama-hero{background:linear-gradient(135deg,#0f766e,#0d9488,#14b8a6);border-radius:20px;padding:28px 32px;color:#fff;margin-bottom:24px;display:flex;align-items:center;justify-content:space-between;overflow:hidden;position:relative}
+.chama-hero::before{content:'';position:absolute;right:-40px;top:-40px;width:200px;height:200px;background:rgba(255,255,255,.06);border-radius:50%}
+.chama-hero h2{font-family:'Outfit',sans-serif;font-size:22px;font-weight:800;margin-bottom:6px}
+.chama-hero p{font-size:13px;color:rgba(255,255,255,.7)}
+.chama-card{background:#fff;border:1px solid var(--border);border-radius:var(--radius);padding:22px;transition:.3s;text-decoration:none;color:inherit;display:block}
+.chama-card:hover{transform:translateY(-3px);box-shadow:var(--shadow-md);border-color:var(--teal)}
+.chama-card-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:20px}
+.cc-icon{width:48px;height:48px;border-radius:14px;background:linear-gradient(135deg,#0f766e,#14b8a6);display:flex;align-items:center;justify-content:center;font-size:20px;color:#fff;margin-bottom:16px}
+.cc-name{font-family:'Outfit',sans-serif;font-size:17px;font-weight:700;color:var(--navy);margin-bottom:4px}
+.cc-code{font-size:11px;font-weight:700;color:var(--teal);letter-spacing:.5px}
+.cc-desc{font-size:13px;color:var(--gray);margin:10px 0;line-height:1.5}
+.cc-stats{display:flex;gap:16px;padding-top:14px;border-top:1px solid var(--border);margin-top:14px}
+.cc-stat{text-align:center;flex:1}
+.cc-stat-val{font-family:'Outfit',sans-serif;font-size:18px;font-weight:800;color:var(--navy)}
+.cc-stat-lbl{font-size:10px;color:var(--gray);font-weight:600;text-transform:uppercase;letter-spacing:.5px}
+.cc-role{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:100px;font-size:11px;font-weight:700;margin-bottom:12px}
+.cc-role.admin{background:rgba(245,158,11,.15);color:#d97706}
+.cc-role.treasurer{background:rgba(124,58,237,.1);color:#7c3aed}
+.cc-role.secretary{background:rgba(59,130,246,.1);color:#2563eb}
+.cc-role.member{background:rgba(16,185,129,.1);color:#059669}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="chama-hero">
+  <div>
+    <h2><i class="fa fa-people-group"></i> Chama Groups</h2>
+    <p>Manage your group savings, contributions, loans &amp; payouts</p>
+  </div>
+  <a href="/chama/create" class="btn" style="background:rgba(255,255,255,.15);color:#fff;border:1px solid rgba(255,255,255,.3)">
+    <i class="fa fa-plus"></i> New Chama
+  </a>
+</div>
+
+{% if invites %}
+<div class="card" style="margin-bottom:24px;border-color:var(--gold)">
+  <div class="card-title"><i class="fa fa-envelope-open" style="color:var(--gold)"></i> Pending Invites</div>
+  {% for inv in invites %}
+  <div style="display:flex;align-items:center;justify-content:space-between;padding:12px;background:var(--off);border-radius:10px;margin-bottom:8px">
+    <div>
+      <div style="font-weight:700;color:var(--navy)">{{ inv.name }}</div>
+      <div style="font-size:12px;color:var(--gray)">You have been invited to join</div>
+    </div>
+    <a href="/chama/{{ inv.chama_id }}/join/{{ inv.invite_token }}" class="btn btn-teal btn-sm">Accept</a>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+
+{% if chamas %}
+<div class="chama-card-grid">
+  {% for ch in chamas %}
+  <a href="/chama/{{ ch.chama_id }}" class="chama-card">
+    <div class="cc-icon"><i class="fa fa-people-group"></i></div>
+    <div class="cc-role {{ ch.role }}">
+      <i class="fa {% if ch.role=='admin' %}fa-crown{% elif ch.role=='treasurer' %}fa-coins{% elif ch.role=='secretary' %}fa-pen{% else %}fa-user{% endif %}"></i>
+      {{ ch.role|capitalize }}
+    </div>
+    <div class="cc-name">{{ ch.name }}</div>
+    <div class="cc-code">{{ ch.chama_code }}</div>
+    {% if ch.description %}
+    <div class="cc-desc">{{ ch.description[:80] }}{% if ch.description|length > 80 %}…{% endif %}</div>
+    {% endif %}
+    <div class="cc-stats">
+      <div class="cc-stat">
+        <div class="cc-stat-val">{{ ch.member_count }}</div>
+        <div class="cc-stat-lbl">Members</div>
+      </div>
+      <div class="cc-stat">
+        <div class="cc-stat-val">KES {{ "{:,.0f}".format(ch.wallet_balance or 0) }}</div>
+        <div class="cc-stat-lbl">Wallet</div>
+      </div>
+      <div class="cc-stat">
+        <div class="cc-stat-val">{{ ch.frequency|capitalize }}</div>
+        <div class="cc-stat-lbl">Cycle</div>
+      </div>
+    </div>
+  </a>
+  {% endfor %}
+</div>
+{% else %}
+<div class="card">
+  <div class="empty-state">
+    <div class="empty-icon"><i class="fa fa-people-group"></i></div>
+    <div class="empty-title">No Chama Groups Yet</div>
+    <p class="empty-sub" style="margin-bottom:20px">Create a new Chama or ask a Chama Admin to invite you via link.</p>
+    <a href="/chama/create" class="btn btn-teal"><i class="fa fa-plus"></i> Create Your First Chama</a>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

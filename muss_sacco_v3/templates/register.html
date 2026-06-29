@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Register – MUSS SACCO</title>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700;800;900&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet">
+<style>
+:root{--navy:#0a1628;--blue:#1d4ed8;--blue-l:#3b82f6;--border:#e5edff;--off:#f4f7ff;--green:#10b981;--red:#ef4444}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'DM Sans',sans-serif;background:var(--off);min-height:100vh}
+
+/* Top bar */
+.topnav{background:var(--navy);padding:0 5%;height:60px;display:flex;align-items:center;justify-content:space-between}
+.logo{display:flex;align-items:center;gap:10px;text-decoration:none}
+.logo-icon{width:36px;height:36px;background:linear-gradient(135deg,#1d4ed8,#60a5fa);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:16px}
+.logo-text{font-family:'Outfit',sans-serif;font-weight:800;font-size:17px;color:#fff}
+.login-link{font-size:14px;color:rgba(255,255,255,.6);text-decoration:none;display:flex;align-items:center;gap:8px;font-weight:500}
+.login-link:hover{color:#fff}
+
+.page{max-width:860px;margin:0 auto;padding:40px 20px 60px}
+
+/* Progress Stepper */
+.stepper{display:flex;align-items:center;margin-bottom:36px}
+.step-item{display:flex;align-items:center;flex:1}
+.step-circle{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:'Outfit',sans-serif;font-weight:700;font-size:14px;flex-shrink:0;transition:.3s}
+.step-circle.done{background:var(--green);color:#fff}
+.step-circle.active{background:var(--blue);color:#fff;box-shadow:0 0 0 4px rgba(29,78,216,.2)}
+.step-circle.pending{background:#fff;color:#94a3b8;border:2px solid var(--border)}
+.step-label{font-size:11px;font-weight:600;margin-top:5px;text-align:center}
+.step-label.active-lbl{color:var(--blue)}
+.step-label.done-lbl{color:var(--green)}
+.step-label.pending-lbl{color:#94a3b8}
+.step-line{flex:1;height:2px;background:var(--border);margin:0 8px;transition:.3s}
+.step-line.done{background:var(--green)}
+
+/* Card */
+.card{background:#fff;border-radius:20px;padding:32px;box-shadow:0 4px 24px rgba(29,78,216,.08);border:1px solid var(--border);margin-bottom:20px}
+.card-title{font-family:'Outfit',sans-serif;font-size:18px;font-weight:800;color:var(--navy);margin-bottom:6px;display:flex;align-items:center;gap:10px}
+.card-sub{font-size:14px;color:#64748b;margin-bottom:24px}
+.section-divider{border:none;border-top:1px solid var(--border);margin:24px 0}
+
+/* Forms */
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.form-row-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px}
+.form-group{margin-bottom:20px}
+label{display:block;font-size:13px;font-weight:600;color:var(--navy);margin-bottom:6px}
+.req{color:var(--red)}
+.input-wrap{position:relative}
+.input-wrap input,.input-wrap select,.input-wrap textarea{width:100%;padding:12px 14px 12px 42px;border:1.5px solid var(--border);border-radius:12px;font-size:14px;color:var(--navy);font-family:'DM Sans',sans-serif;outline:none;transition:.2s;background:#fff}
+.input-wrap textarea{padding:12px 14px;min-height:80px;resize:vertical}
+.input-wrap select{padding:12px 14px 12px 42px;cursor:pointer}
+.input-wrap input:focus,.input-wrap select:focus,.input-wrap textarea:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(29,78,216,.08)}
+.input-icon{position:absolute;left:14px;top:14px;color:#94a3b8;font-size:14px;pointer-events:none}
+.input-wrap textarea~.input-icon{top:14px}
+.form-hint{font-size:12px;color:#64748b;margin-top:5px;display:flex;align-items:center;gap:6px}
+.eye-btn{position:absolute;right:12px;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;color:#94a3b8;font-size:14px;transition:.2s}
+
+/* Password strength */
+.pw-strength{margin-top:8px}
+.pw-bars{display:flex;gap:4px;margin-bottom:4px}
+.pw-bar{flex:1;height:4px;border-radius:2px;background:var(--border);transition:.3s}
+.pw-bar.weak{background:#ef4444}
+.pw-bar.medium{background:#f59e0b}
+.pw-bar.strong{background:#10b981}
+.pw-label{font-size:11px;font-weight:600}
+
+/* Terms */
+.terms-check{display:flex;gap:12px;align-items:flex-start;padding:16px;background:var(--off);border-radius:12px;border:1.5px solid var(--border);cursor:pointer}
+.terms-check input{width:18px;height:18px;accent-color:var(--blue);cursor:pointer;flex-shrink:0;margin-top:2px}
+.terms-text{font-size:13px;color:#475569;line-height:1.6}
+.terms-text a{color:var(--blue);font-weight:600}
+
+/* Submit button */
+.submit-btn{width:100%;padding:15px;background:linear-gradient(135deg,var(--blue),var(--blue-l));color:#fff;border:none;border-radius:14px;font-size:15px;font-weight:700;cursor:pointer;font-family:'DM Sans',sans-serif;transition:.3s;display:flex;align-items:center;justify-content:center;gap:10px;margin-top:8px}
+.submit-btn:hover{transform:translateY(-1px);box-shadow:0 8px 24px rgba(29,78,216,.4)}
+.submit-btn:disabled{opacity:.7;cursor:not-allowed;transform:none}
+
+/* Info card */
+.info-card{background:linear-gradient(135deg,#eff6ff,#f0f9ff);border:1px solid #bfdbfe;border-radius:14px;padding:20px;margin-bottom:20px}
+.info-card h4{font-size:14px;font-weight:700;color:#1e40af;margin-bottom:8px;display:flex;align-items:center;gap:8px}
+.info-card ul{list-style:none;display:flex;flex-direction:column;gap:6px}
+.info-card ul li{font-size:13px;color:#1e40af;display:flex;align-items:center;gap:8px}
+.info-card ul li i{font-size:12px;color:#60a5fa}
+
+/* Flash messages */
+.flash-container{position:fixed;top:70px;right:20px;z-index:9999;max-width:380px;display:flex;flex-direction:column;gap:10px}
+.flash-msg{background:#fff;border-radius:12px;padding:14px 18px;display:flex;align-items:center;gap:12px;box-shadow:0 8px 32px rgba(0,0,0,.12);border-left:4px solid;animation:sI .3s;font-size:14px}
+.flash-msg.success{border-color:#10b981}.flash-msg.danger{border-color:#ef4444}
+.flash-msg.warning{border-color:#f59e0b}.flash-msg.info{border-color:#3b82f6}
+.flash-close{margin-left:auto;background:none;border:none;cursor:pointer;color:#94a3b8}
+@keyframes sI{from{transform:translateX(100%);opacity:0}to{transform:none;opacity:1}}
+
+.login-cta{text-align:center;font-size:14px;color:#64748b}
+.login-cta a{color:var(--blue);font-weight:700;text-decoration:none}
+
+@media(max-width:700px){.form-row,.form-row-3{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+{% with messages = get_flashed_messages(with_categories=true) %}
+{% if messages %}
+<div class="flash-container">
+  {% for cat, msg in messages %}
+  <div class="flash-msg {{ cat }}">
+    <i class="fa {% if cat=='success' %}fa-check-circle{% elif cat=='danger' %}fa-exclamation-circle{% elif cat=='warning' %}fa-exclamation-triangle{% else %}fa-info-circle{% endif %}"></i>
+    <span>{{ msg|safe }}</span>
+    <button class="flash-close" onclick="this.parentElement.remove()"><i class="fa fa-times"></i></button>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+{% endwith %}
+
+<nav class="topnav">
+  <a href="/" class="logo">
+    <div class="logo-icon">🏦</div>
+    <div class="logo-text">MUSS SACCO</div>
+  </a>
+  <a href="/login" class="login-link"><i class="fa fa-sign-in-alt"></i> Already a member? Login</a>
+</nav>
+
+<div class="page">
+  <h1 style="font-family:'Outfit',sans-serif;font-size:28px;font-weight:900;color:var(--navy);letter-spacing:-1px;margin-bottom:6px">Open Your SACCO Account</h1>
+  <p style="font-size:15px;color:#64748b;margin-bottom:28px">Join the Machakos University financial community. Free to join, easy to use.</p>
+
+  <!-- Stepper -->
+  <div class="stepper">
+    <div class="step-item" style="flex-direction:column">
+      <div class="step-circle active">1</div>
+      <div class="step-label active-lbl">Personal Info</div>
+    </div>
+    <div class="step-line"></div>
+    <div class="step-item" style="flex-direction:column">
+      <div class="step-circle pending">2</div>
+      <div class="step-label pending-lbl">Contact & ID</div>
+    </div>
+    <div class="step-line"></div>
+    <div class="step-item" style="flex-direction:column">
+      <div class="step-circle pending">3</div>
+      <div class="step-label pending-lbl">Next of Kin</div>
+    </div>
+    <div class="step-line"></div>
+    <div class="step-item" style="flex-direction:column">
+      <div class="step-circle pending">4</div>
+      <div class="step-label pending-lbl">Account Setup</div>
+    </div>
+  </div>
+
+  <!-- Info -->
+  <div class="info-card">
+    <h4><i class="fa fa-info-circle"></i> What you'll need</h4>
+    <ul>
+      <li><i class="fa fa-id-card"></i> Kenyan National ID (Citizen/Alien Card)</li>
+      <li><i class="fa fa-mobile-alt"></i> Active Safaricom phone number (for M-Pesa)</li>
+      <li><i class="fa fa-envelope"></i> Valid email address (for notifications)</li>
+      <li><i class="fa fa-shield-alt"></i> Your information is encrypted and SASRA compliant</li>
+    </ul>
+  </div>
+
+  <form method="POST" action="/register" id="regForm" onsubmit="return handleSubmit()">
+
+    <!-- SECTION 1: Personal Info -->
+    <div class="card">
+      <div class="card-title"><span style="background:#eff6ff;padding:8px;border-radius:10px;font-size:18px">👤</span> Personal Information</div>
+      <div class="card-sub">Your official details as on your National ID</div>
+
+      <div class="form-group">
+        <label>Full Name (as on ID) <span class="req">*</span></label>
+        <div class="input-wrap">
+          <i class="fa fa-user input-icon"></i>
+          <input type="text" name="full_name" placeholder="e.g. John Kamau Mutua" required value="{{ form.full_name or '' }}">
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group" style="margin-bottom:0">
+          <label>Date of Birth <span class="req">*</span></label>
+          <div class="input-wrap">
+            <i class="fa fa-calendar input-icon"></i>
+            <input type="date" name="dob" required max="{{ now.strftime('%Y-%m-%d') if now else '2007-01-01' }}" value="{{ form.date_of_birth or '' }}">
+          </div>
+        </div>
+        <div class="form-group" style="margin-bottom:0">
+          <label>Gender <span class="req">*</span></label>
+          <div class="input-wrap">
+            <i class="fa fa-venus-mars input-icon"></i>
+            <select name="gender" required>
+              <option value="">Select gender</option>
+              <option value="male" {% if form.gender == 'male' %}selected{% endif %}>Male</option>
+              <option value="female" {% if form.gender == 'female' %}selected{% endif %}>Female</option>
+              <option value="other" {% if form.gender == 'other' %}selected{% endif %}>Other</option>
+            </select>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SECTION 2: Contact & ID -->
+    <div class="card">
+      <div class="card-title"><span style="background:#ecfdf5;padding:8px;border-radius:10px;font-size:18px">🪪</span> Contact & Identity</div>
+      <div class="card-sub">For KYC verification and account communications</div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label>National ID Number <span class="req">*</span></label>
+          <div class="input-wrap">
+            <i class="fa fa-id-card input-icon"></i>
+            <input type="text" name="national_id" placeholder="e.g. 12345678" required minlength="7" maxlength="10" value="{{ form.national_id or '' }}">
+          </div>
+          <div class="form-hint"><i class="fa fa-info-circle"></i> Must match your physical ID card exactly</div>
+        </div>
+        <div class="form-group">
+          <label>M-Pesa Phone Number <span class="req">*</span></label>
+          <div class="input-wrap">
+            <i class="fa fa-mobile-alt input-icon"></i>
+            <input type="tel" name="phone" placeholder="0712345678 or +254712345678" required pattern="(\+254|0)[7][0-9]{8}" value="{{ form.phone or '' }}">
+          </div>
+          <div class="form-hint"><i class="fa fa-info-circle"></i> Kenyan Safaricom number for M-Pesa deposits</div>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label>Primary Email <span class="req">*</span></label>
+          <div class="input-wrap">
+            <i class="fa fa-envelope input-icon"></i>
+            <input type="email" name="email" placeholder="you@example.com" required value="{{ form.email or '' }}">
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Alternative Phone</label>
+          <div class="input-wrap">
+            <i class="fa fa-phone input-icon"></i>
+            <input type="tel" name="alt_phone" placeholder="Optional" value="{{ form.alt_phone or '' }}">
+          </div>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Google / Work Email (Optional)</label>
+        <div class="input-wrap">
+          <i class="fab fa-google input-icon"></i>
+          <input type="email" name="google_email" placeholder="your.name@gmail.com" value="{{ form.google_email or '' }}">
+        </div>
+        <div class="form-hint"><i class="fa fa-info-circle"></i> Used for Google sign-in (optional)</div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group" style="margin-bottom:0">
+          <label>County <span class="req">*</span></label>
+          <div class="input-wrap">
+            <i class="fa fa-map-marker-alt input-icon"></i>
+            <select name="county" required>
+              <option value="">Select county</option>
+              {% set counties = ['Machakos','Nairobi','Mombasa','Kisumu','Nakuru','Eldoret','Thika','Kitui','Makueni','Kajiado','Murang\'a','Kiambu','Meru','Embu','Tharaka-Nithi','Isiolo','Marsabit','Mandera','Wajir','Garissa','Lamu','Tana River','Kilifi','Kwale','Taita-Taveta','Narok','Bomet','Kericho','Nyamira','Kisii','Homabay','Migori','Siaya','Busia','Kakamega','Vihiga','Bungoma','Trans Nzoia','West Pokot','Elgeyo-Marakwet','Nandi','Uasin Gishu','Laikipia','Nyeri','Kirinyaga','Nyandarua','Samburu','Turkana','Baringo','Lotikipi'] %}
+              {% for c in counties %}<option value="{{ c }}" {% if form.county == c %}selected{% endif %}>{{ c }}</option>{% endfor %}
+            </select>
+          </div>
+        </div>
+        <div class="form-group" style="margin-bottom:0">
+          <label>Sub-County</label>
+          <div class="input-wrap">
+            <i class="fa fa-map input-icon"></i>
+            <input type="text" name="sub_county" placeholder="e.g. Machakos Town" value="{{ form.sub_county or '' }}">
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SECTION 3: Employment -->
+    <div class="card">
+      <div class="card-title"><span style="background:#fffbeb;padding:8px;border-radius:10px;font-size:18px">💼</span> Employment & Income</div>
+      <div class="card-sub">Used to calculate loan eligibility</div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label>Occupation</label>
+          <div class="input-wrap">
+            <i class="fa fa-briefcase input-icon"></i>
+            <select name="occupation">
+              <option value="">Select occupation</option>
+              <option>Student</option>
+              <option>Lecturer / Academic Staff</option>
+              <option>Administrative Staff</option>
+              <option>Business Owner</option>
+              <option>Self Employed</option>
+              <option>Employed (Private)</option>
+              <option>Employed (Government)</option>
+              <option>Other</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Employer / Institution</label>
+          <div class="input-wrap">
+            <i class="fa fa-building input-icon"></i>
+            <input type="text" name="employer" placeholder="e.g. Machakos University" value="{{ form.employer or '' }}">
+          </div>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Monthly Income (KES)</label>
+        <div class="input-wrap">
+          <i class="fa fa-money-bill-wave input-icon"></i>
+          <input type="number" name="monthly_income" placeholder="0 if student" min="0" step="100" value="{{ form.monthly_income or '' }}">
+        </div>
+        <div class="form-hint"><i class="fa fa-info-circle"></i> Used to determine loan eligibility. Leave 0 if you're a student.</div>
+      </div>
+    </div>
+
+    <!-- SECTION 4: Next of Kin -->
+    <div class="card">
+      <div class="card-title"><span style="background:#f5f3ff;padding:8px;border-radius:10px;font-size:18px">👨‍👩‍👧</span> Next of Kin / Emergency Contact</div>
+      <div class="card-sub">Required for account beneficiary and emergency purposes</div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label>Full Name <span class="req">*</span></label>
+          <div class="input-wrap">
+            <i class="fa fa-user input-icon"></i>
+            <input type="text" name="kin_name" placeholder="Next of kin full name" required value="{{ form.next_of_kin_name or '' }}">
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Relationship <span class="req">*</span></label>
+          <div class="input-wrap">
+            <i class="fa fa-heart input-icon"></i>
+            <select name="kin_rel" required>
+              <option value="">Select relationship</option>
+              <option>Spouse</option><option>Parent</option><option>Sibling</option>
+              <option>Child</option><option>Relative</option><option>Friend</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="form-group" style="margin-bottom:0">
+        <label>Phone Number <span class="req">*</span></label>
+        <div class="input-wrap">
+          <i class="fa fa-phone input-icon"></i>
+          <input type="tel" name="kin_phone" placeholder="0712345678" required value="{{ form.next_of_kin_phone or '' }}">
+        </div>
+      </div>
+    </div>
+
+    <!-- SECTION 5: Security -->
+    <div class="card">
+      <div class="card-title"><span style="background:#fef2f2;padding:8px;border-radius:10px;font-size:18px">🔐</span> Account Security</div>
+      <div class="card-sub">Create a strong password to protect your account</div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label>Password <span class="req">*</span></label>
+          <div class="input-wrap">
+            <i class="fa fa-lock input-icon"></i>
+            <input type="password" name="password" id="pw1" placeholder="Min 8 characters" required minlength="8" oninput="checkStrength(this.value)">
+            <button type="button" class="eye-btn" onclick="toggle('pw1','e1')"><i class="fa fa-eye" id="e1"></i></button>
+          </div>
+          <div class="pw-strength" id="pwStrength" style="display:none">
+            <div class="pw-bars">
+              <div class="pw-bar" id="bar1"></div>
+              <div class="pw-bar" id="bar2"></div>
+              <div class="pw-bar" id="bar3"></div>
+              <div class="pw-bar" id="bar4"></div>
+            </div>
+            <div class="pw-label" id="pwLabel" style="color:#94a3b8"></div>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Confirm Password <span class="req">*</span></label>
+          <div class="input-wrap">
+            <i class="fa fa-lock input-icon"></i>
+            <input type="password" name="confirm_password" id="pw2" placeholder="Repeat password" required oninput="checkMatch()">
+            <button type="button" class="eye-btn" onclick="toggle('pw2','e2')"><i class="fa fa-eye" id="e2"></i></button>
+          </div>
+          <div id="matchMsg" class="form-hint" style="display:none"></div>
+        </div>
+      </div>
+
+      <div style="margin-bottom:20px">
+        <div style="font-size:12px;font-weight:600;color:#64748b;margin-bottom:10px">Password must contain:</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">
+          <div id="r-len" style="font-size:12px;color:#94a3b8;display:flex;align-items:center;gap:6px"><i class="fa fa-times-circle"></i> At least 8 characters</div>
+          <div id="r-upper" style="font-size:12px;color:#94a3b8;display:flex;align-items:center;gap:6px"><i class="fa fa-times-circle"></i> Uppercase letter</div>
+          <div id="r-num" style="font-size:12px;color:#94a3b8;display:flex;align-items:center;gap:6px"><i class="fa fa-times-circle"></i> Number</div>
+          <div id="r-special" style="font-size:12px;color:#94a3b8;display:flex;align-items:center;gap:6px"><i class="fa fa-times-circle"></i> Special character</div>
+        </div>
+      </div>
+
+      <label class="terms-check">
+        <input type="checkbox" name="terms" required>
+        <div class="terms-text">
+          I agree to the <a href="#" target="_blank">Terms & Conditions</a> and <a href="#" target="_blank">Privacy Policy</a> of MUSS SACCO. I confirm that all information provided is accurate and truthful. I understand this account is subject to SASRA regulations and Kenya's Data Protection Act.
+        </div>
+      </label>
+
+      <button type="submit" class="submit-btn" id="submitBtn">
+        <i class="fa fa-user-plus"></i>
+        <span id="submitTxt">Create My Account</span>
+      </button>
+
+      <div class="login-cta" style="margin-top:20px">
+        Already have an account? <a href="/login">Sign in →</a>
+      </div>
+    </div>
+
+  </form>
+</div>
+
+<script>
+function toggle(inputId, iconId) {
+  const f = document.getElementById(inputId);
+  const i = document.getElementById(iconId);
+  f.type = f.type === 'password' ? 'text' : 'password';
+  i.className = f.type === 'password' ? 'fa fa-eye' : 'fa fa-eye-slash';
+}
+
+function checkStrength(val) {
+  const strength = document.getElementById('pwStrength');
+  strength.style.display = 'block';
+  const bars = [document.getElementById('bar1'), document.getElementById('bar2'), document.getElementById('bar3'), document.getElementById('bar4')];
+  const label = document.getElementById('pwLabel');
+  bars.forEach(b => b.className = 'pw-bar');
+
+  let score = 0;
+  if (val.length >= 8) score++;
+  if (/[A-Z]/.test(val)) score++;
+  if (/[0-9]/.test(val)) score++;
+  if (/[^a-zA-Z0-9]/.test(val)) score++;
+
+  const levels = ['', 'weak', 'medium', 'strong', 'strong'];
+  const labels = ['', 'Weak', 'Fair', 'Good', 'Strong ✓'];
+  const colors = ['', '#ef4444', '#f59e0b', '#3b82f6', '#10b981'];
+
+  for (let i = 0; i < score; i++) bars[i].className = `pw-bar ${levels[score]}`;
+  label.textContent = labels[score];
+  label.style.color = colors[score];
+
+  // Requirements
+  updateReq('r-len', val.length >= 8);
+  updateReq('r-upper', /[A-Z]/.test(val));
+  updateReq('r-num', /[0-9]/.test(val));
+  updateReq('r-special', /[^a-zA-Z0-9]/.test(val));
+}
+
+function updateReq(id, ok) {
+  const el = document.getElementById(id);
+  el.style.color = ok ? '#10b981' : '#94a3b8';
+  el.querySelector('i').className = ok ? 'fa fa-check-circle' : 'fa fa-times-circle';
+}
+
+function checkMatch() {
+  const p1 = document.getElementById('pw1').value;
+  const p2 = document.getElementById('pw2').value;
+  const msg = document.getElementById('matchMsg');
+  if (p2.length === 0) { msg.style.display = 'none'; return; }
+  msg.style.display = 'flex';
+  if (p1 === p2) {
+    msg.innerHTML = '<i class="fa fa-check-circle" style="color:#10b981"></i> Passwords match';
+    msg.style.color = '#10b981';
+  } else {
+    msg.innerHTML = '<i class="fa fa-times-circle" style="color:#ef4444"></i> Passwords do not match';
+    msg.style.color = '#ef4444';
+  }
+}
+
+function handleSubmit() {
+  const p1 = document.getElementById('pw1').value;
+  const p2 = document.getElementById('pw2').value;
+  if (p1 !== p2) {
+    alert('Passwords do not match!');
+    return false;
+  }
+  const btn = document.getElementById('submitBtn');
+  btn.disabled = true;
+  document.getElementById('submitTxt').textContent = 'Creating Account...';
+  btn.innerHTML = '<i class="fa fa-spinner fa-spin"></i> Creating Account...';
+  return true;
+}
+
+// Auto dismiss flashes
+setTimeout(() => {
+  document.querySelectorAll('.flash-msg').forEach(el => {
+    el.style.opacity = '0';
+    el.style.transition = '.3s';
+    setTimeout(() => el.remove(), 300);
+  });
+}, 6000);
+</script>
+</body>
+</html>
