@@ -3,7 +3,7 @@ MUSS SACCO - Muchakos University Savings & Credit Cooperative
 Complete Banking System - Flask Backend
 Version 2.1 | Database Lock Fixed
 """ 
-
+from database.db import db_conn, close_db, query, execute
 import os, secrets, logging, sqlite3, random, requests, smtplib, json, re
 from contextlib import contextmanager
 from email.mime.text import MIMEText
@@ -4123,3 +4123,4 @@ if __name__ == '__main__':
               'templates/admin', 'templates/member', 'templates/errors']:
         os.makedirs(d, exist_ok=True)
     app.run(debug=True, host='0.0.0.0', port=5000)
+    app.teardown_appcontext(close_db)
