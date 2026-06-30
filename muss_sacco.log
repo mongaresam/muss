@@ -5,3 +5,6 @@
  * Running on http://10.6.8.225:5000
 2026-06-30 09:29:39,983 [INFO] werkzeug: [33mPress CTRL+C to quit[0m
 2026-06-30 09:29:39,987 [INFO] werkzeug:  * Restarting with stat
+2026-06-30 09:29:41,146 [INFO] muss_sacco: [OK] MUSS SACCO Database ready
+2026-06-30 09:29:41,284 [WARNING] werkzeug:  * Debugger is active!
+2026-06-30 09:29:41,292 [INFO] werkzeug:  * Debugger PIN: 266-121-146
